@@ -15,6 +15,21 @@ MODELS_DIR = os.path.join(os.path.dirname(__file__), "..", "models")
 def load_models():
     with open(os.path.join(MODELS_DIR, "config.json")) as f:
         config = json.load(f)
+    if config.get("stage1_type") not in {"kmeans", "autoencoder"}:
+        raise ValueError("config.json: stage1_type must be kmeans or autoencoder")
+    if config.get("stage2_type") not in {"sklearn", "keras"}:
+        raise ValueError("config.json: stage2_type must be sklearn or keras")
+    for key in ["stage1_threshold", "stage2_conf_threshold"]:
+        value = config.get(key)
+        if not isinstance(value, (int, float)) or not np.isfinite(value):
+            raise ValueError(f"config.json: {key} must be a finite number")
+    if not 0 <= config["stage2_conf_threshold"] <= 1:
+        raise ValueError("config.json: stage2_conf_threshold must be between 0 and 1")
+    classes = config.get("class_names")
+    if not isinstance(classes, list) or not classes or not all(isinstance(c, str) for c in classes):
+        raise ValueError("config.json: class_names must be a nonempty list of names")
+    if len(set(classes)) != len(classes):
+        raise ValueError("config.json: class_names must be unique")
     preprocessor = joblib.load(os.path.join(MODELS_DIR, "preprocessor.joblib"))
 
     if config["stage1_type"] == "kmeans":
@@ -29,11 +44,23 @@ def load_models():
         import keras   # only needed (and installed) if the team picks the Keras MLP
         stage2 = keras.models.load_model(os.path.join(MODELS_DIR, "stage2.keras"))
 
+    # A wrong class order silently assigns the wrong attack names to probabilities.
+    if config["stage2_type"] == "sklearn" and list(stage2.classes_) != classes:
+        raise ValueError("config.json: class_names order does not match the Stage 2 model")
+    width = len(preprocessor.get_feature_names_out())
+    for name, model in [("Stage 1", stage1), ("Stage 2", stage2)]:
+        if hasattr(model, "n_features_in_") and model.n_features_in_ != width:
+            raise ValueError(f"{name} expects different features from the shared preprocessor")
+
     return preprocessor, stage1, stage2, config
 
 
 def predict(df, models):
     preprocessor, stage1, stage2, config = models
+    if df.empty:
+        raise ValueError("The CSV contains no flow records")
+    if not df.columns.is_unique:
+        raise ValueError("The CSV contains duplicate column names")
 
     # check the uploaded data has every column the preprocessor uses (id/attack_cat/label are optional)
     needed = [c for name, trans, cols in preprocessor.transformers_ if trans != "drop" for c in cols]
@@ -42,6 +69,8 @@ def predict(df, models):
         raise ValueError(f"Missing columns: {missing}")
 
     X = preprocessor.transform(df)
+    if not np.isfinite(X).all():
+        raise ValueError("Flow features must contain finite values, without missing values")
 
     # Stage 1: anomaly score (higher = less like normal traffic)
     if config["stage1_type"] == "kmeans":

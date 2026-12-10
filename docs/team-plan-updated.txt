@@ -1,0 +1,138 @@
+Two-Stage Hybrid Network Intrusion Detection: UPDATED PLAN (lock-in starts Mon 7 Dec, after the quiz)
+
+Final date: Sunday, 13 December 2026
+Drive folder (anyone with the link can edit, keep it inside the group): https://drive.google.com/drive/folders/13KO6FwQfFPEynBBhcTlv64C5m753ptEG?usp=sharing
+
+Before you start: give your AI this message AND SPECS.md (in the Drive reference folder). Your work must match SPECS.md, or the app breaks. Deadlines: this message replaces the old dates in SPECS.md.
+
+⸻
+
+1. Karim: Preprocessor (fix), Feature Importance & K-means Detector
+
+Deadline A (blocks everyone): Monday, 7 December, 11 PM
+Deadline B: Wednesday, 9 December, 11 PM
+
+Tasks
+* (A) The preprocessor.joblib in Drive right now was fit WITHOUT removing Backdoor first, so it can't be used. Redo the split exactly as SPECS.md S3 (remove Backdoor BEFORE train_test_split), check it prints 147,555 / 26,040, refit, overwrite models/preprocessor.joblib, and post "preprocessor ready" + your versions in the group.
+* (B) Random Forest feature importance (top 20) → send the plot to Yaseen by Tuesday, 8 December.
+* (B) K-means detector on normal traffic: elbow plot to pick k, threshold, evaluation.
+* (B) Compare K-means with and without log1p.
+
+Deliverables
+* 02_preprocessing.ipynb (already in notebooks/, fix it), 03_kmeans_detector.ipynb
+* preprocessor.joblib, stage1_kmeans.joblib, karim_results.csv
+* Handoff message in the group + report section to Ali by Thursday, 10 December
+
+⸻
+
+2. Yaseen: Data & EDA + Final Comparison Charts
+
+EDA: Monday, 7 → Wednesday, 9 December
+Charts: Thursday, 10 December
+
+Tasks
+* EDA on both raw CSVs: shapes, missing values, duplicates (don't remove anything).
+* Class balance (train vs test) and top values of proto / service / state.
+* Histograms (raw vs log scale), box plots by attack type, correlation heatmap (Seaborn).
+* Train vs test comparison. Write 8–10 insights (use Karim's feature importance plot).
+* At the end: comparison charts + a summary table of all 6 models from everyone's results.
+
+Deliverables
+* 01_eda.ipynb + EDA figures
+* 06_model_comparison.ipynb + comparison figures + table
+* Report sections to Ali: EDA by Thursday, 10 December; comparison by Friday, 11 December, 10 AM
+
+⸻
+
+3. Abdelrahman Mahmoud: KNN, Decision Tree, Random Forest (Stage 2)
+
+Start: Tuesday, 8 December (after "preprocessor ready")
+Deadline: Wednesday, 9 December, 11 PM
+
+Tasks
+* Train KNN, Decision Tree and Random Forest on the 8 known attack types (settings in SPECS.md).
+* Pick the best settings on validation, then evaluate on test, with timings and model size.
+
+Deliverables
+* 04_classical_models.ipynb
+* stage2_knn.joblib, stage2_dt.joblib, stage2_rf.joblib, abdelrahman_m_results.csv
+* Handoff message in the group + report section to Ali by Thursday, 10 December
+
+⸻
+
+4. Abdelrahman Ehab: Autoencoder (Stage 1) + MLP (Stage 2)
+
+Start: Tuesday, 8 December (after "preprocessor ready")
+Deadline: Thursday, 10 December, 12 PM
+
+Tasks
+* Today (Monday, 7 December): post your Colab TensorFlow version in the group.
+* Autoencoder on normal traffic: threshold + evaluation.
+* Keras MLP on the 8 known attack types.
+
+Deliverables
+* 05_deep_learning.ipynb
+* stage1_ae.keras, stage2_mlp.keras, abdelrahman_e_results.csv
+* Handoff message in the group (include the MLP class order) + report section to Ali by Thursday, 10 December
+
+⸻
+
+5. Mohamed: Two-Stage System & Streamlit App
+
+Already done: the Drive folder, the two-stage pipeline, evaluation, demo file and Streamlit app (running on temporary stand-in models until ours are ready).
+
+Tasks
+* Install the team's TensorFlow version locally.
+* Thursday, 10 → Friday, 11 December: pick the best model per stage, plug them into the app, run the final evaluation (incl. the Backdoor results).
+* Upload the finished app (zipped, with final models + short run steps) to the Drive folder by Friday, 11 December, 2 PM.
+
+Deliverables
+* Final models + config, final evaluation, working app in Drive
+* Report section to Ali by Friday, 11 December, 6 PM
+
+⸻
+
+6. Ali: Integration, Report & Video
+
+Start: Monday, 7 December
+Deadline: report + video final by Saturday, 12 December; submit Sunday, 13 December
+
+Tasks
+* Start the report skeleton now (A4; section list in SPECS.md).
+* Merge everyone's sections and check every number against the results CSVs.
+* Friday, 11 December (after Mohamed uploads the app): run the app on your laptop using Mohamed's run steps, take app screenshots for the report, and record the app demo (upload sample_demo.csv; the "Stand-in models loaded" banner must NOT appear).
+* Tick off the proposal checklist in SPECS.md before submitting.
+* Script and edit the demo video (~5 min) with your app recording.
+
+Deliverables
+* Final report (PDF, A4)
+* Demo video
+* Tidy Drive folder
+
+⸻
+
+Timeline
+
+* Mon 7 Dec, 11 PM: Karim preprocessor fixed (blocks everyone); Ehab posts TF version
+* Mon 7 – Wed 9 Dec: Yaseen EDA
+* Tue 8 – Wed 9 Dec: Karim feature importance + K-means; Abdelrahman Mahmoud KNN / DT / RF
+* Tue 8 – Thu 10 Dec (12 PM): Abdelrahman Ehab Autoencoder + MLP
+* Thu 10 Dec: Yaseen comparison charts; everyone's report sections to Ali
+* Thu 10 – Fri 11 Dec (2 PM): Mohamed integration; final app in Drive
+* Fri 11 – Sat 12 Dec: Ali runs the app, screenshots + demo recording, report + video
+* Sun 13 Dec: final check + submit
+
+⸻
+
+General Team Rules
+
+* Give your AI this message + SPECS.md, and don't let it change anything in SPECS.md.
+* Use only the shared split and Karim's preprocessor. Never your own.
+* Never fit anything on validation or test data.
+* Only upload the files your own section lists. Want to do something outside your part? Ask in the group first.
+* Use the exact file names, and save everything to the Drive folder (not just Colab).
+* When you finish, post a handoff message in the group (what to include is in SPECS.md).
+* Blocked or running late? Say so in the group the same day. Sunday 13 is the only spare day.
+* Keep code simple and lab-style. You must be able to explain your own code in the discussion.
+* All results must be real measurements.
+* Don't add or remove anything the proposal promises. Ask Mohamed first.

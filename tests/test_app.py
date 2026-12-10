@@ -4,21 +4,22 @@
 # that returns the given bytes (or None = nothing uploaded).
 import io
 import os
+from unittest.mock import patch
 
 import pandas as pd
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-ROOT = os.path.join(os.path.dirname(__file__), "..")
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 APP = os.path.join(ROOT, "app", "app.py")
 with open(os.path.join(ROOT, "data", "sample_demo.csv"), "rb") as f:
     demo = f.read()
 
 
 def run(upload):
-    st.file_uploader = lambda *a, **k: None if upload is None else io.BytesIO(upload)
     at = AppTest.from_file(APP, default_timeout=180)
-    at.run()
+    with patch.object(st, "file_uploader", side_effect=lambda *a, **k: None if upload is None else io.BytesIO(upload)):
+        at.run()
     assert not at.exception, at.exception
     return at
 
@@ -60,10 +61,15 @@ at = run(None)
 assert [t.label for t in at.tabs] == ["Detect attacks", "Model comparison"]
 table = at.dataframe[0].value          # no upload, so the only table is the comparison table
 assert (table["stage"] == 1).all() and len(table) >= 1, table
+assert not table["model"].str.contains("(stand-in)", regex=False).any()
 at.radio[0].set_value(2).run()
+assert not at.exception, at.exception
+assert any("No team results" in msg.value for msg in at.info)
+at.checkbox[0].check().run()
 assert not at.exception, at.exception
 table = at.dataframe[0].value
 assert (table["stage"] == 2).all() and len(table) >= 1, table
+assert table["model"].str.contains("(stand-in)", regex=False).all()
 print("6 comparison tab, both stages: OK |", list(table["model"]))
 
 print("all 6 checks passed")

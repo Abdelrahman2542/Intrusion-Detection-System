@@ -1,6 +1,7 @@
 # Diagnostic only: does np.log1p on the numeric columns (before MinMax) help K-means Stage 1?
 # Does NOT touch models/ and does NOT use the test set: everything is measured on validation.
 # Run from the project root:  .venv\Scripts\python.exe src\diag_log1p.py
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
@@ -9,8 +10,10 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, MinMaxScaler
 
+ROOT = Path(__file__).resolve().parents[1]
+
 # Same data, Backdoor removal and validation split as train_standin.py
-train = pd.read_csv("data/UNSW_NB15_training-set.csv")
+train = pd.read_csv(ROOT / "data/UNSW_NB15_training-set.csv")
 train = train[train["attack_cat"] != "Backdoor"]
 train, val = train_test_split(train, test_size=0.15, stratify=train["attack_cat"], random_state=42)
 

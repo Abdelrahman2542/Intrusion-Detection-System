@@ -1,8 +1,9 @@
-# Same versions as Google Colab (googlecolab/backend-info, 2026-11-20),
-# so models saved by teammates in Colab load here without errors.
+# Model-library versions recorded in the team's saved notebooks.
+# Python 3.12 is the supported local runtime; see README.md.
 numpy==2.4.6
 pandas==2.2.3
 scikit-learn==1.6.1
 joblib==1.6.0
 matplotlib==3.10.0
-streamlit
+streamlit==1.68.0
+seaborn==0.13.2

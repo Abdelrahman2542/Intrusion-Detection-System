@@ -27,7 +27,8 @@ def get_models():
 st.set_page_config(page_title="Network intrusion detection", layout="wide")
 models = get_models()
 if models[3].get("standin"):
-    st.info("Stand-in models loaded (K-means + Random Forest). Don't record the demo with these.")
+    st.info("Stand-in models loaded: team K-means detector with a temporary Random Forest classifier. "
+            "Results are provisional; final model selection is pending.")
 
 st.title("Network intrusion detection")
 st.caption("Two-stage system: an anomaly detector flags unusual traffic, then a classifier names the attack type.")
@@ -89,14 +90,23 @@ with tab_detect:
 with tab_compare:
     files = sorted(glob.glob(os.path.join(ROOT, "results", "*.csv")))
     if not files:
-        st.warning("No model results yet. Run src/train_standin.py or add results/*.csv files.")
+        st.warning("No model results yet. Add the team's measured results CSVs to results/.")
     else:
         table = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+        show_standins = st.checkbox("Include historical stand-in results", value=False)
+        if show_standins:
+            st.caption("Stand-in rows describe earlier prototype runs and may use different models "
+                       "from the currently loaded configuration.")
+        else:
+            table = table[~table["model"].str.contains("(stand-in)", regex=False, na=False)]
 
         # Stage 1 (normal vs attack) and Stage 2 (attack type) are different tasks, so compare within one stage
         stage = st.radio("Stage", [1, 2], horizontal=True,
                          format_func=lambda s: "Stage 1: is it normal?" if s == 1 else "Stage 2: which attack?")
         chosen = table[table["stage"] == stage]
+        if chosen.empty:
+            st.info("No team results are available for this stage yet.")
+            st.stop()
 
         st.dataframe(chosen, hide_index=True,
                      column_order=["model", "accuracy", "precision", "recall", "f1",
