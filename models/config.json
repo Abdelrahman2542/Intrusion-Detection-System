@@ -1,0 +1,17 @@
+{
+  "standin": true,
+  "stage1_type": "kmeans",
+  "stage1_threshold": 1.1531702038903258,
+  "stage2_type": "sklearn",
+  "stage2_conf_threshold": 0.4298755326982074,
+  "class_names": [
+    "Analysis",
+    "DoS",
+    "Exploits",
+    "Fuzzers",
+    "Generic",
+    "Reconnaissance",
+    "Shellcode",
+    "Worms"
+  ]
+}

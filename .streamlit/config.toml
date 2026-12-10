@@ -1,0 +1,8 @@
+# App theme: only the accent colour changes. A calm blue instead of Streamlit's default red,
+# which looks like an alarm in a security app. Light and dark mode still follow the system.
+# Same value as BLUE in app/app.py, so charts match the theme.
+[theme.light]
+primaryColor = "#2563EB"
+
+[theme.dark]
+primaryColor = "#2563EB"

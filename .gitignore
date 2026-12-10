@@ -1,0 +1,6 @@
+.venv/
+.claude/
+__pycache__/
+docs/
+/CLAUDE.md
+models/preprocessor_old.joblib
