@@ -6,4 +6,4 @@ These files preserve the original shared-folder references. Active executable sc
 - `pipeline.py`, `train_standin.py`, `diag_log1p.py`: original code snapshots, not parallel implementations to run or maintain.
 - `CLAUDE.md`: original development notes, retained for context.
 
-The proposal and updated plan list six models, while the specification also includes SVM. Repository maintenance leaves that decision with the team.
+The original proposal and updated plan list six models. Member 4's scope also includes SVM, following the shared specification; see [the member 4 guide](../docs/member4.md). The original documents are preserved unchanged.

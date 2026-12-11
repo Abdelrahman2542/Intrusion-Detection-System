@@ -41,7 +41,8 @@ Open the local URL printed by Streamlit and upload `data/sample_demo.csv`. It is
 | Feature importance and detector | `03_kmeans_detector.ipynb`, RF top-20 plot, elbow plot, K-means and results | Completed |
 | App and pipeline | CSV upload, two-stage inference, comparison tab, app checks | Prototype with temporary Stage 2 |
 | Evaluation | Evaluation script and existing confusion matrix | Provisional system results |
-| Team Stage 2 models and Autoencoder | No final artifacts committed yet | Pending |
+| Member 4 models | Autoencoder, MLP and SVM notebooks, named models and measured results | Handoff candidates; see member 4 guide |
+| Member 3 models | KNN, Decision Tree and final Random Forest submissions | Pending |
 | Final comparison notebook, report and video | No completed deliverables committed yet | Pending |
 
 Installation, tests and app startup do not train models. The RF used for feature importance is separate from the temporary Stage 2 classifier.
@@ -69,7 +70,7 @@ app/           Streamlit interface
 src/           Active prediction, evaluation and prototype utilities
 tests/         Pipeline integration checks and headless app checks
 data/          Full training/test CSVs and curated sample_demo.csv
-notebooks/     Team's original Colab notebooks, with saved outputs
+notebooks/     EDA and model-training notebooks, with saved outputs
 models/        Shared preprocessor, named detector, active models, config
 results/       Model-metric CSVs; eval/ holds system confusion matrices
 figures/       EDA, feature importance and K-means plots
@@ -101,7 +102,7 @@ Tests load existing models without training. Evaluation scores the full test set
 
 Both full CSVs are tracked: 175,341 training rows and 82,332 test rows, each with 45 columns. Raw files are unchanged. See [data/README.md](data/README.md) for the source and checksums.
 
-Model-library versions in `requirements.txt` match those recorded in the saved notebooks. Streamlit and Seaborn are pinned for the local app and EDA environment. TensorFlow is intentionally absent until the deep-learning owner supplies models and the agreed version. Local installation does not change Colab.
+Model-library versions in `requirements.txt` match those recorded in the saved notebooks. Streamlit and Seaborn are pinned for the local app and EDA environment. TensorFlow/Keras are optional in `requirements-deep-learning.txt`; the member 4 handoff records TensorFlow 2.22.0 and Keras 3.16.0 for its local CPU run. The current sklearn-only app still needs only `requirements.txt`. Local installation does not change Colab.
 
 ## Project documents and scope
 
@@ -109,4 +110,17 @@ Model-library versions in `requirements.txt` match those recorded in the saved n
 - [Updated team plan](docs/team-plan-updated.txt), which replaces the old dates
 - [Team specification](reference/SPECS.md), preserved unchanged
 
-The proposal and updated plan list six models, while `SPECS.md` additionally lists SVM. This discrepancy remains for the team to resolve; repository maintenance does not add SVM or other unfinished work.
+Member 4 includes SVM as assigned in the shared specification. The original proposal and updated plan remain unchanged, including their earlier six-model list. No other member's unfinished work is implemented on this branch.
+
+## Member 4 training and handoff
+
+See [the member 4 guide](docs/member4.md) for Autoencoder/MLP/SVM notebook links, local and Colab setup, artifact contracts and validation commands. These models are delivered under their own filenames; the active app configuration remains unchanged until Mohamed selects the final models.
+
+```powershell
+.venv/Scripts/python.exe -m pip install -r requirements-notebooks.txt
+.venv/Scripts/python.exe src/run_member4_notebooks.py
+.venv/Scripts/python.exe src/write_member4_handoff.py
+.venv/Scripts/python.exe tests/test_member4_models.py
+```
+
+The runner trains the full specified models and updates their own notebook outputs and artifacts. It does not train any other member's models.

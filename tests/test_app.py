@@ -4,6 +4,7 @@
 # that returns the given bytes (or None = nothing uploaded).
 import io
 import os
+from pathlib import Path
 from unittest.mock import patch
 
 import pandas as pd
@@ -64,12 +65,20 @@ assert (table["stage"] == 1).all() and len(table) >= 1, table
 assert not table["model"].str.contains("(stand-in)", regex=False).any()
 at.radio[0].set_value(2).run()
 assert not at.exception, at.exception
-assert any("No team results" in msg.value for msg in at.info)
+result_files = sorted(Path(ROOT, "results").glob("*.csv"))
+all_results = pd.concat([pd.read_csv(path) for path in result_files], ignore_index=True)
+team_stage2 = all_results[(all_results.stage == 2) & ~all_results.model.str.contains("(stand-in)", regex=False)]
+if team_stage2.empty:
+    assert any("No team results" in msg.value for msg in at.info)
+else:
+    table = at.dataframe[0].value
+    assert (table["stage"] == 2).all(), table
+    assert set(table.model) == set(team_stage2.model), table
 at.checkbox[0].check().run()
 assert not at.exception, at.exception
 table = at.dataframe[0].value
 assert (table["stage"] == 2).all() and len(table) >= 1, table
-assert table["model"].str.contains("(stand-in)", regex=False).all()
+assert set(table.model) == set(all_results.loc[all_results.stage == 2, "model"]), table
 print("6 comparison tab, both stages: OK |", list(table["model"]))
 
 print("all 6 checks passed")

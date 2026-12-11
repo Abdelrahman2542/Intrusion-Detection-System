@@ -2,7 +2,7 @@
 
 ## Existing notebooks
 
-The three committed notebooks are the team's original submissions, including recorded outputs. Maintenance does not edit their cells, preprocessing, split, hyperparameters or measurements.
+The original three EDA, preprocessing and K-means notebooks are preserved, including recorded outputs. Member 4's new Autoencoder/MLP/SVM notebooks are documented separately in [member4.md](member4.md).
 
 They are designed for Google Colab. Mount Drive as their first cell shows and ensure the shared folder or shortcut is named `ML IDS Project` under My Drive. If your copy is elsewhere, change only your notebook's `BASE` value to that folder. It must contain `data/`, `models/`, `figures/` and the other shared folders. The path is configuration, not a model parameter. Local dependencies do not make `google.colab` available locally.
 
@@ -23,7 +23,7 @@ Follow the shared split in [SPECS.md](../reference/SPECS.md), load Karim's prepr
 
 Active model aliases are required by `src/pipeline.py`; duplication is intentional. Preserve named handoff models. The loader checks feature widths and sklearn class order to catch incompatible handoffs.
 
-`reference/` code files are original snapshots. Run maintained versions in `src/`. `reference/CLAUDE.md` is historical development context, not the setup guide. Preserve `reference/SPECS.md`; the updated plan supersedes old dates. The six-versus-seven-model discrepancy is recorded in the root README for a team decision.
+`reference/` code files are original snapshots. Run maintained versions in `src/`. `reference/CLAUDE.md` is historical development context, not the setup guide. Preserve `reference/SPECS.md`; the updated plan supersedes old dates. The root README records the expanded scope: member 4 also implements SVM, as assigned in the shared specification.
 
 ## Handing off completed work
 
@@ -34,7 +34,7 @@ Active model aliases are required by `src/pipeline.py`; duplication is intention
 5. Review `git diff` before committing; preserve other members' notebooks and measurements.
 6. When the integration owner eventually changes active models, rerun checks and evaluation. Remove the stand-in flag only after the temporary classifier is replaced.
 
-No final comparison table, report text, new training or final selection is supplied by this maintenance work. The report directory remains available for its owner.
+Member 4 supplies its own trained candidates and report contribution on this branch. The final cross-team comparison, report assembly and deployment selection remain with their assigned owners.
 
 ## Environment and scripts
 
