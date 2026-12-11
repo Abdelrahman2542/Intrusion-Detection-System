@@ -1,0 +1,9 @@
+,Analysis,DoS,Exploits,Fuzzers,Generic,Reconnaissance,Shellcode,Worms
+Analysis,0,43,633,0,0,1,0,0
+DoS,0,319,3565,98,8,37,62,0
+Exploits,26,242,10352,243,13,153,103,0
+Fuzzers,0,91,1620,3802,1,155,393,0
+Generic,0,52,461,115,18219,8,16,0
+Reconnaissance,1,10,593,22,4,2806,60,0
+Shellcode,0,0,37,42,0,33,266,0
+Worms,0,2,33,4,0,0,2,3

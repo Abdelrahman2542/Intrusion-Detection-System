@@ -1,0 +1,5 @@
+# Optional: member 4 training and loading the delivered Keras models.
+# The lightweight app can still use requirements.txt until integration selects Keras.
+-r requirements.txt
+tensorflow==2.22.0
+keras==3.16.0
