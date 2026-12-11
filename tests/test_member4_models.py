@@ -63,6 +63,33 @@ class Member4Artifacts(unittest.TestCase):
         self.assertNotIn("Backdoor", self.svm.classes_)
         self.assertNotIn("Normal", self.svm.classes_)
 
+    def test_ae_promotion_preserves_classifiers_and_validation_threshold(self):
+        before = json.loads((ROOT / "report/member4_pre_ae_tuning_metadata.json").read_text())["models"]
+        details = self.metadata["Autoencoder"]
+        promotion = details["tuning_experiment"]
+        for name in ["MLP", "SVM"]:
+            self.assertEqual(self.metadata[name], before[name])
+            artifact = self.metadata[name]["artifact"]
+            actual_hash = hashlib.sha256((ROOT / artifact).read_bytes()).hexdigest()
+            self.assertEqual(actual_hash, promotion["preserved_artifacts_sha256"][artifact])
+        original_rows = (ROOT / "report/member4_pre_ae_tuning_results.csv").read_text().splitlines()
+        current_rows = (ROOT / "results/abdelrahman_e_results.csv").read_text().splitlines()
+        for prefix in ["MLP,", "SVM,"]:
+            self.assertEqual(next(r for r in original_rows if r.startswith(prefix)),
+                             next(r for r in current_rows if r.startswith(prefix)))
+        ae_hash = hashlib.sha256((ROOT / details["artifact"]).read_bytes()).hexdigest()
+        self.assertEqual(ae_hash, promotion["promoted_artifact_sha256"])
+        self.assertEqual([self.ae.input_shape[-1]] + [layer.units for layer in self.ae.layers], details["architecture"])
+        self.assertGreater(details["validation_macro_f1"], before["Autoencoder"]["validation_macro_f1"])
+        train = pd.read_csv(ROOT / "data/UNSW_NB15_training-set.csv")
+        train = train[train.attack_cat != "Backdoor"]
+        _, val = train_test_split(train, test_size=0.15, stratify=train.attack_cat, random_state=42)
+        X = self.pre.transform(val.drop(columns=["id", "attack_cat", "label"]))
+        scores = np.mean((X - self.ae.predict(X, verbose=0)) ** 2, axis=1)
+        threshold = np.percentile(scores[val.attack_cat == "Normal"], 95)
+        self.assertAlmostEqual(threshold, details["threshold"], places=12)
+        self.assertAlmostEqual(f1_score(val.label, scores > threshold, average="macro"), details["validation_macro_f1"], places=10)
+
     def test_followup_retains_or_improves_validation_score(self):
         baseline = json.loads((ROOT / "report/member4_baseline_metadata.json").read_text())["models"]
         trials = pd.read_csv(ROOT / "report/member4/training_experiments.csv")

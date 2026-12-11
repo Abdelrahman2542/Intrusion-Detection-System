@@ -97,12 +97,14 @@ The member 4 checks reload the saved models, verify metadata/schema/training cap
 recompute all published test metrics, and exercise both classifier formats through
 the existing pipeline in memory. They do not change deployment files or retrain.
 
-## Follow-up neural-network training
+## Earlier bounded neural-network training
 
 The original delivered run remains recorded in `report/member4_baseline_results.csv`
 and `report/member4_baseline_metadata.json`, with original code and weights in commit
 `1549248`. The extended notebook compares the current incumbent against a small,
 predeclared search:
+
+These are historical settings; the current Autoencoder promotion is described below.
 
 | Model | Additional configurations | Best epoch / candidate selection |
 | --- | --- | --- |
@@ -174,3 +176,52 @@ weighted model uses the same ordinary `.keras` inference API; no custom loss or
 callback is needed to load it. Loss plots label weighted training loss separately
 from unweighted validation loss. This is a follow-up to already published test
 results; only validation is used for promotion and test is measured afterward.
+
+## Current Autoencoder-only tuning promotion
+
+The delivered Autoencoder is now **194→128→64→128→194**, with ReLU hidden layers,
+sigmoid output, Adam learning rate 0.0003, batch 256 and Normal-only MSE training.
+The exact completed local tuning winner was promoted; the current MLP, SVM,
+their files/results, Member 3's work and the active app configuration are unchanged.
+The later exploratory MLP and classical-model candidates remain local experiments.
+
+Ten AE architecture/learning-rate candidates plus one continuation were compared
+against the previous delivered AE using validation binary macro-F1. The selected
+recipe ran an initial 300 epochs (restored epoch 297), then reset seed 42 and
+continued for up to 300 more. Continuation stopped after 185 epochs and restored
+its epoch 160: overall training index 460 across 485 executed epochs. Both phases
+used Normal validation loss, patience 25 and min_delta=1e-7. The 95th-percentile
+Normal validation threshold rule and shared preprocessing/split remain unchanged.
+
+Validation macro-F1 improved **79.83% → 83.48%**. Test accuracy is **86.81%** and
+test macro-F1 **86.77%**. Attack detection improved **77.11% → 83.69%**, with false
+alarms increasing **7.42% → 9.37%**. Per-class limitations are recorded in
+`report/member4/autoencoder_detection_by_class.csv`; overall scores do not imply
+uniform detection across attack types or final end-to-end accuracy.
+
+By default, the AE notebook section loads/evaluates the committed winner without
+training. Its loss plot uses the actual selected fit history, with the continuation
+and selected checkpoint marked. Run only that section while preserving all MLP
+cells and files:
+
+```powershell
+.venv/Scripts/python.exe src/run_member4_notebooks.py --notebook autoencoder
+.venv/Scripts/python.exe src/write_member4_handoff.py
+```
+
+Set `RETRAIN_AUTOENCODER=True` in the AE cell only to reproduce the selected
+two-phase recipe. A reproduction is evaluated against the incumbent on validation
+and replaces it only on a strict macro-F1 improvement. Run All also executes the
+existing MLP comparison; use the focused command to preserve the current MLP.
+
+AE-only trial records and history are committed in
+`report/member4/autoencoder_tuning_experiments.csv` and
+`report/member4/autoencoder_tuning_history.csv`. Pre-promotion results/metadata
+are preserved in `report/member4_pre_ae_tuning_*`; previous weights are in commit
+`0c326c5`. The completed AE search was selected before follow-up test evaluation;
+earlier test scores were already published, so this is not a fresh untouched
+holdout. The metadata records both selected fit phases, actual total fit time,
+artifact hashes and the historical local CPU environment.
+
+Integration remains with Mohamed: `stage1_ae.keras` is a named candidate and its
+threshold is in the AE metadata. This update does not activate it in the app.

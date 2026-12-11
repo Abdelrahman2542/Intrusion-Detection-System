@@ -6,9 +6,9 @@ Library versions: python 3.12.16, numpy 2.4.6, pandas 2.2.3, scikit-learn 1.6.1,
 
 ## Validation and settings
 
-- Autoencoder: 194→64→16→64→194, ReLU hidden layers, sigmoid output, Adam/MSE; 47,600 Normal training rows. Ran 94 epochs and restored epoch 84.
-- AE threshold: **0.0003145711107927273**, the 95th percentile of validation Normal MSE.
-- AE validation macro-F1: **0.79825676**; detection rate **0.73707483**; false alarm rate **0.05000000**.
+- Autoencoder: 194→128→64→128→194, ReLU hidden layers, sigmoid output, Adam/MSE; 47,600 Normal training rows. Ran 485 epochs and restored epoch 460 (training indices across the phases described below).
+- AE threshold: **1.3870355562324811e-05**, the 95th percentile of validation Normal MSE.
+- AE validation macro-F1: **0.83475798**; detection rate **0.79285714**; false alarm rate **0.05000000**.
 - MLP: 194→128→64→8, ReLU/ReLU/softmax, Adam/sparse categorical cross-entropy; 99,955 known-attack training rows. Ran 73 epochs and restored epoch 58.
 - MLP validation macro-F1: **0.66146771**.
 - Selected AE learning rate: 0.0003; batch size: 256; stopping monitor: val_loss.
@@ -21,11 +21,11 @@ Library versions: python 3.12.16, numpy 2.4.6, pandas 2.2.3, scikit-learn 1.6.1,
 
 | Model | Stage | Test accuracy | Macro precision | Macro recall | Macro-F1 | Train s | Predict s | Size MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Autoencoder | 1 | 0.8406 | 0.8473 | 0.8484 | 0.8406 | 43.250 | 3.433 | 0.3406 |
+| Autoencoder | 1 | 0.8681 | 0.8678 | 0.8716 | 0.8677 | 219.248 | 2.383 | 0.7907 |
 | MLP | 2 | 0.7867 | 0.5425 | 0.6228 | 0.5591 | 49.656 | 1.714 | 0.4105 |
 | SVM | 2 | 0.7686 | 0.5497 | 0.5655 | 0.5150 | 73.617 | 74.266 | 1.1551 |
 
-AE test attack detection rate: 0.77111092; false alarm rate: 0.07421622.
+AE test attack detection rate: 0.83693638; false alarm rate: 0.09372973.
 AE metrics use all 82,332 test records. MLP/SVM metrics use all 44,749 known-attack test records.
 The stages solve different tasks; do not rank all three by one combined accuracy column.
 Times are actual local wall-clock measurements and size is bytes / 1024².
@@ -49,11 +49,11 @@ No group message or Drive upload was sent automatically.
 
 | Model | Baseline validation F1 | Selected validation F1 | Baseline test F1 | Selected test F1 |
 | --- | ---: | ---: | ---: | ---: |
-| Autoencoder | 0.7827 | 0.7983 | 0.8194 | 0.8406 |
+| Autoencoder | 0.7827 | 0.8348 | 0.8194 | 0.8677 |
 | MLP | 0.6055 | 0.6615 | 0.4945 | 0.5591 |
 | SVM | 0.5791 | 0.5791 | 0.5150 | 0.5150 |
 
-The original measured baseline is preserved in member4_baseline_results.csv and member4_baseline_metadata.json (original code/artifacts: commit 1549248). The fixed search tries two AE learning rates and three MLP learning-rate/batch-size configurations. MLP early stopping now monitors validation macro-F1, while AE still monitors Normal validation loss. Candidates and epochs are selected using validation only; the incumbent wins ties. SVM's prescribed C=1/10 experiment is retained. Trial records are in report/member4/training_experiments.csv and the model metadata.
+The original measured baseline is preserved in member4_baseline_results.csv and member4_baseline_metadata.json (original code/artifacts: commit 1549248). The earlier bounded search compared two AE learning rates and three MLP learning-rate/batch-size configurations (commit d5bcbd4). MLP early stopping now monitors validation macro-F1, while AE still monitors Normal validation loss. Candidates and epochs are selected using validation only; the incumbent wins ties. SVM's prescribed C=1/10 experiment is retained. Trial records are in report/member4/training_experiments.csv and the model metadata.
 
 Baseline test scores were already published before this follow-up. These are follow-up measurements, not a new untouched holdout evaluation. No follow-up test score is used to select a candidate.
 
@@ -69,4 +69,44 @@ Exactly two additional MLP candidates used square-root-balanced and balanced wei
 
 Replaced the incumbent. Validation macro-F1: 0.623262 → 0.661468. Test macro-F1 before weighting: 0.506866; current: 0.559101. The decision was made before evaluating a selected replacement on test. Ties retain the incumbent. The earlier test set had already been reported; this is a follow-up, not a new untouched holdout.
 
-Exact weights and training environment are in the metadata, and the three-row comparison is in report/member4/mlp_class_weight_experiments.csv. Validation and test metrics are unweighted. AE and SVM were not retrained or replaced in the focused run.
+Exact weights and training environment are in the metadata, and the three-row comparison is in report/member4/mlp_class_weight_experiments.csv. Validation and test metrics are unweighted. During that earlier MLP-only run, AE and SVM were not retrained or replaced.
+
+## Autoencoder-only tuning promotion
+
+Only the completed local Autoencoder winner was promoted in this update. The current
+square-root-weighted MLP, SVM, their measurements, Member 3's work and active app
+configuration were preserved. None of the later exploratory MLP or classical-model
+trials was adopted. Protected artifact hashes are recorded in the AE metadata.
+
+The architecture changed from 194→64→16→64→194 to 194→128→64→128→194.
+Ten architecture/learning-rate candidates and one continuation were compared with
+the prior AE using validation binary macro-F1. Normal-only training, the shared
+preprocessor/split, sigmoid output, MSE scoring and 95th-percentile threshold rule
+stayed fixed. The wider model used an initial 300-epoch fit (restored epoch 297),
+then a continuation with its seed reset to 42 and a 300-epoch allowance. The
+continuation stopped after 185 epochs and restored its epoch 160: training index
+460 across 485 executed epochs. Both phases used patience 25 and min_delta=1e-7
+on Normal validation loss. This is a staged fit, not 485 uninterrupted epochs.
+
+Validation macro-F1: **79.83% → 83.48%**.
+Test accuracy: **84.06% → 86.81%**;
+test macro-F1: **84.06% → 86.77%**.
+Test attack detection: **77.11% → 83.69%**;
+test Normal false alarms: **7.42% → 9.37%**.
+The additional false alarms and remaining weak attack classes must be reported.
+Per-class detection rates are in `report/member4/autoencoder_detection_by_class.csv`.
+
+The selected two-phase fit took 219.248 seconds in total;
+rejected-candidate search times remain separate in `autoencoder_tuning_experiments.csv`.
+The exact promoted weights were loaded and re-evaluated without training during
+promotion. Notebook defaults load/evaluate them; set `RETRAIN_AUTOENCODER=True`
+only to reproduce the selected recipe, with validation-only replacement gating.
+Use `--notebook autoencoder` for an AE-only notebook run preserving MLP outputs.
+
+AE-only trial records and actual selected training history are in
+`report/member4/autoencoder_tuning_experiments.csv` and `autoencoder_tuning_history.csv`.
+Pre-promotion results/metadata are in `report/member4_pre_ae_tuning_*`; the previous
+weights remain in commit `0c326c5`. Candidates were selected
+before their follow-up test evaluation. Previously published test scores were
+already known; this is not a new untouched holdout. The threshold is metadata for
+Mohamed to integrate later; this update does not deploy the candidate.

@@ -14,6 +14,7 @@ def main():
     results = pd.read_csv(base / "results/abdelrahman_e_results.csv").set_index("model")
     assert results.index.is_unique and set(results.index) == set(models) == {"Autoencoder", "MLP", "SVM"}
     ae, mlp, svm = (models[name] for name in ["Autoencoder", "MLP", "SVM"])
+    ae_architecture = "→".join(str(width) for width in ae["architecture"])
     for name, details in models.items():
         for metric in ["accuracy", "precision", "recall", "f1", "train_time_s", "predict_time_s", "size_mb"]:
             assert abs(float(results.loc[name, metric]) - details["test_metrics"][metric]) < 1e-10
@@ -52,7 +53,7 @@ def main():
         followup = "\n## Follow-up training\n\n" + "\n".join(comparison) + "\n\n"
         followup += ("The original measured baseline is preserved in member4_baseline_results.csv and "
                      "member4_baseline_metadata.json (original code/artifacts: commit 1549248). "
-                     "The fixed search tries two AE learning rates and three MLP learning-rate/batch-size configurations. "
+                     "The earlier bounded search compared two AE learning rates and three MLP learning-rate/batch-size configurations (commit d5bcbd4). "
                      "MLP early stopping now monitors validation macro-F1, while AE still monitors Normal validation loss. "
                      "Candidates and epochs are selected using validation only; the incumbent wins ties. "
                      "SVM's prescribed C=1/10 experiment is retained. Trial records are in "
@@ -81,7 +82,52 @@ def main():
                      "The earlier test set had already been reported; this is a follow-up, not a new untouched holdout.\n\n"
                      "Exact weights and training environment are in the metadata, and the three-row comparison is in "
                      "report/member4/mlp_class_weight_experiments.csv. Validation and test metrics are unweighted. "
-                     "AE and SVM were not retrained or replaced in the focused run.\n")
+                     "During that earlier MLP-only run, AE and SVM were not retrained or replaced.\n")
+
+    tuning = ae.get("tuning_experiment")
+    if tuning:
+        prior = json.loads((base / "report/member4_pre_ae_tuning_metadata.json").read_text())["models"]["Autoencoder"]
+        followup += f"""
+## Autoencoder-only tuning promotion
+
+Only the completed local Autoencoder winner was promoted in this update. The current
+square-root-weighted MLP, SVM, their measurements, Member 3's work and active app
+configuration were preserved. None of the later exploratory MLP or classical-model
+trials was adopted. Protected artifact hashes are recorded in the AE metadata.
+
+The architecture changed from 194→64→16→64→194 to {ae_architecture}.
+Ten architecture/learning-rate candidates and one continuation were compared with
+the prior AE using validation binary macro-F1. Normal-only training, the shared
+preprocessor/split, sigmoid output, MSE scoring and 95th-percentile threshold rule
+stayed fixed. The wider model used an initial 300-epoch fit (restored epoch 297),
+then a continuation with its seed reset to 42 and a 300-epoch allowance. The
+continuation stopped after 185 epochs and restored its epoch 160: training index
+460 across 485 executed epochs. Both phases used patience 25 and min_delta=1e-7
+on Normal validation loss. This is a staged fit, not 485 uninterrupted epochs.
+
+Validation macro-F1: **{prior['validation_macro_f1']:.2%} → {ae['validation_macro_f1']:.2%}**.
+Test accuracy: **{prior['test_metrics']['accuracy']:.2%} → {ae['test_metrics']['accuracy']:.2%}**;
+test macro-F1: **{prior['test_metrics']['f1']:.2%} → {ae['test_metrics']['f1']:.2%}**.
+Test attack detection: **{prior['test_detection_rate']:.2%} → {ae['test_detection_rate']:.2%}**;
+test Normal false alarms: **{prior['test_false_alarm_rate']:.2%} → {ae['test_false_alarm_rate']:.2%}**.
+The additional false alarms and remaining weak attack classes must be reported.
+Per-class detection rates are in `report/member4/autoencoder_detection_by_class.csv`.
+
+The selected two-phase fit took {ae['test_metrics']['train_time_s']:.3f} seconds in total;
+rejected-candidate search times remain separate in `autoencoder_tuning_experiments.csv`.
+The exact promoted weights were loaded and re-evaluated without training during
+promotion. Notebook defaults load/evaluate them; set `RETRAIN_AUTOENCODER=True`
+only to reproduce the selected recipe, with validation-only replacement gating.
+Use `--notebook autoencoder` for an AE-only notebook run preserving MLP outputs.
+
+AE-only trial records and actual selected training history are in
+`report/member4/autoencoder_tuning_experiments.csv` and `autoencoder_tuning_history.csv`.
+Pre-promotion results/metadata are in `report/member4_pre_ae_tuning_*`; the previous
+weights remain in commit `{tuning['baseline_commit']}`. Candidates were selected
+before their follow-up test evaluation. Previously published test scores were
+already known; this is not a new untouched holdout. The threshold is metadata for
+Mohamed to integrate later; this update does not deploy the candidate.
+"""
 
     handoff = f"""# Member 4 handoff: Autoencoder, MLP and SVM
 
@@ -91,7 +137,7 @@ Library versions: {version_text}.
 
 ## Validation and settings
 
-- Autoencoder: 194→64→16→64→194, ReLU hidden layers, sigmoid output, Adam/MSE; {ae['training_rows']:,} Normal training rows. Ran {ae['epochs_run']} epochs and restored epoch {ae['best_epoch']}.
+- Autoencoder: {ae_architecture}, ReLU hidden layers, sigmoid output, Adam/MSE; {ae['training_rows']:,} Normal training rows. Ran {ae['epochs_run']} epochs and restored epoch {ae['best_epoch']} (training indices across the phases described below).
 - AE threshold: **{ae['threshold']!r}**, the 95th percentile of validation Normal MSE.
 - AE validation macro-F1: **{ae['validation_macro_f1']:.8f}**; detection rate **{ae['validation_detection_rate']:.8f}**; false alarm rate **{ae['validation_false_alarm_rate']:.8f}**.
 - MLP: 194→128→64→8, ReLU/ReLU/softmax, Adam/sparse categorical cross-entropy; {mlp['training_rows']:,} known-attack training rows. Ran {mlp['epochs_run']} epochs and restored epoch {mlp['best_epoch']}.
@@ -133,9 +179,9 @@ No group message or Drive upload was sent automatically.
 
 All models used the shared UNSW-NB15 split and Karim's fitted preprocessor. Backdoor was removed before the stratified 15% validation split, leaving 147,555 training and 26,040 validation records. The 82,332-record official test set retained Backdoor. Preprocessing produced 194 features and was never refitted. Model weights were fitted on training only; validation controlled stopping/selection and the test set was measured after those decisions.
 
-The Autoencoder learned Normal traffic only ({ae['training_rows']:,} records). Its Dense architecture was 194→64→16→64→194, with ReLU hidden activations, sigmoid reconstruction, Adam and mean squared error. Early stopping used Normal validation loss, patience 10 and min_delta=1e-5, restoring epoch {ae['best_epoch']} after {ae['epochs_run']} epochs. The anomaly score was per-record reconstruction MSE. Its threshold, {ae['threshold']!r}, was the 95th percentile of Normal validation scores. Validation macro-F1 was {ae['validation_macro_f1']:.4f}, with detection {ae['validation_detection_rate']:.2%} and false alarms {ae['validation_false_alarm_rate']:.2%}.
+The Autoencoder learned Normal traffic only ({ae['training_rows']:,} records). Its Dense architecture was {ae_architecture}, with ReLU hidden activations, sigmoid reconstruction, Adam and mean squared error. Early stopping used Normal validation loss, patience {ae['patience']} and min_delta={ae['min_delta']:g}, restoring training-index checkpoint {ae['best_epoch']} after {ae['epochs_run']} executed epochs. The two training phases are documented below. The anomaly score was per-record reconstruction MSE. Its threshold, {ae['threshold']!r}, was the 95th percentile of Normal validation scores. Validation macro-F1 was {ae['validation_macro_f1']:.4f}, with detection {ae['validation_detection_rate']:.2%} and false alarms {ae['validation_false_alarm_rate']:.2%}.
 
-The MLP used {mlp['training_rows']:,} training attacks from eight known types, excluding Normal and Backdoor. A training-fitted LabelEncoder defined the softmax class order. The architecture was 194→128→64→8, with ReLU hidden layers and softmax output, Adam and sparse categorical cross-entropy. Early stopping monitored {mlp.get('early_stopping_monitor', 'val_loss')} and restored epoch {mlp['best_epoch']} after {mlp['epochs_run']} epochs. Its validation macro-F1 was {mlp['validation_macro_f1']:.4f}. Both Keras models used seed 42. AE used learning rate {ae.get('learning_rate', 0.001):g}, batch size {ae['batch_size']} and at most {ae['max_epochs']} epochs. MLP used learning rate {mlp.get('learning_rate', 0.001):g}, batch size {mlp['batch_size']}, at most {mlp['max_epochs']} epochs and patience {mlp['patience']}. Its selected training class-weighting mode was {mlp.get('class_weighting', 'none')}; weights were derived from training only, with unweighted validation/test metrics. Architecture, training subsets and preprocessing were unchanged. MLP fit timings include the per-epoch validation macro-F1 callback where used. For weighted runs, training loss is weighted and validation loss is unweighted, as labeled in the loss plot.
+The MLP used {mlp['training_rows']:,} training attacks from eight known types, excluding Normal and Backdoor. A training-fitted LabelEncoder defined the softmax class order. The architecture was 194→128→64→8, with ReLU hidden layers and softmax output, Adam and sparse categorical cross-entropy. Early stopping monitored {mlp.get('early_stopping_monitor', 'val_loss')} and restored epoch {mlp['best_epoch']} after {mlp['epochs_run']} epochs. Its validation macro-F1 was {mlp['validation_macro_f1']:.4f}. Both Keras models used seed 42. AE used learning rate {ae.get('learning_rate', 0.001):g}, batch size {ae['batch_size']} and at most {ae['max_epochs']} epochs across its phases. MLP used learning rate {mlp.get('learning_rate', 0.001):g}, batch size {mlp['batch_size']}, at most {mlp['max_epochs']} epochs and patience {mlp['patience']}. Its selected training class-weighting mode was {mlp.get('class_weighting', 'none')}; weights were derived from training only, with unweighted validation/test metrics. The MLP architecture, training subsets and preprocessing were unchanged. MLP fit timings include the per-epoch validation macro-F1 callback where used. For weighted runs, training loss is weighted and validation loss is unweighted, as labeled in the loss plot.
 
 The RBF SVM sampled up to 3,000 training rows per class with seed 42, retaining smaller classes in full ({svm['training_rows']:,} training records). Validation and test subsets were not capped. C=1 and C=10 were compared using validation macro-F1; C={svm['C']:g} was retained at {svm['validation_macro_f1']:.4f}. With probability=True, predictions used the class at the maximum predicted probability, matching the app's classifier contract. The selected candidate was saved directly without a train+validation refit.
 
