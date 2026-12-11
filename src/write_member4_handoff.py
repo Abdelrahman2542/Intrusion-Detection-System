@@ -37,6 +37,29 @@ def main():
     analysis_svm = svm_matrix.loc["Analysis", "Analysis"] / svm_matrix.loc["Analysis"].sum()
     worms_mlp = mlp_matrix.loc["Worms", "Worms"] / mlp_matrix.loc["Worms"].sum()
     worms_svm = svm_matrix.loc["Worms", "Worms"] / svm_matrix.loc["Worms"].sum()
+    followup = ""
+    baseline_path = base / "report/member4_baseline_results.csv"
+    baseline_metadata_path = base / "report/member4_baseline_metadata.json"
+    if baseline_path.exists() and baseline_metadata_path.exists():
+        baseline = pd.read_csv(baseline_path).set_index("model")
+        baseline_models = json.loads(baseline_metadata_path.read_text())["models"]
+        comparison = ["| Model | Baseline validation F1 | Selected validation F1 | Baseline test F1 | Selected test F1 |",
+                      "| --- | ---: | ---: | ---: | ---: |"]
+        for name in ["Autoencoder", "MLP", "SVM"]:
+            comparison.append(f"| {name} | {baseline_models[name]['validation_macro_f1']:.4f} | "
+                              f"{models[name]['validation_macro_f1']:.4f} | {baseline.loc[name, 'f1']:.4f} | "
+                              f"{results.loc[name, 'f1']:.4f} |")
+        followup = "\n## Follow-up training\n\n" + "\n".join(comparison) + "\n\n"
+        followup += ("The original measured baseline is preserved in member4_baseline_results.csv and "
+                     "member4_baseline_metadata.json (original code/artifacts: commit 1549248). "
+                     "The fixed search tries two AE learning rates and three MLP learning-rate/batch-size configurations. "
+                     "MLP early stopping now monitors validation macro-F1, while AE still monitors Normal validation loss. "
+                     "Candidates and epochs are selected using validation only; the incumbent wins ties. "
+                     "SVM's prescribed C=1/10 experiment is retained. Trial records are in "
+                     "report/member4/training_experiments.csv and the model metadata.\n\n"
+                     "Baseline test scores were already published before this follow-up. "
+                     "These are follow-up measurements, not a new untouched holdout evaluation. "
+                     "No follow-up test score is used to select a candidate.\n")
 
     handoff = f"""# Member 4 handoff: Autoencoder, MLP and SVM
 
@@ -51,6 +74,8 @@ Library versions: {version_text}.
 - AE validation macro-F1: **{ae['validation_macro_f1']:.8f}**; detection rate **{ae['validation_detection_rate']:.8f}**; false alarm rate **{ae['validation_false_alarm_rate']:.8f}**.
 - MLP: 194→128→64→8, ReLU/ReLU/softmax, Adam/sparse categorical cross-entropy; {mlp['training_rows']:,} known-attack training rows. Ran {mlp['epochs_run']} epochs and restored epoch {mlp['best_epoch']}.
 - MLP validation macro-F1: **{mlp['validation_macro_f1']:.8f}**.
+- Selected AE learning rate: {ae.get('learning_rate', 0.001):g}; batch size: {ae['batch_size']}; stopping monitor: {ae.get('early_stopping_monitor', 'val_loss')}.
+- Selected MLP learning rate: {mlp.get('learning_rate', 0.001):g}; batch size: {mlp['batch_size']}; stopping monitor: {mlp.get('early_stopping_monitor', 'val_loss')}.
 - SVM: RBF, probability=True, random_state=42, selected **C={svm['C']:g}** by validation macro-F1 **{svm['validation_macro_f1']:.8f}**. Training cap: 3,000 per class ({svm['training_rows']:,} rows total). Candidate scores are in the metadata and notebook.
 - MLP/SVM probability-column class order: `{class_order}`.
 
@@ -77,6 +102,7 @@ Use `src/write_member4_handoff.py` to regenerate this text after retraining.
 These are named candidate artifacts, not an app deployment. Mohamed still selects the final detector/classifier,
 derives the Stage 2 confidence cutoff from validation, and updates the active aliases/config.
 No group message or Drive upload was sent automatically.
+{followup}
 """
     section = f"""# Member 4 report contribution: Autoencoder, MLP and SVM
 
@@ -86,7 +112,7 @@ All models used the shared UNSW-NB15 split and Karim's fitted preprocessor. Back
 
 The Autoencoder learned Normal traffic only ({ae['training_rows']:,} records). Its Dense architecture was 194→64→16→64→194, with ReLU hidden activations, sigmoid reconstruction, Adam and mean squared error. Early stopping used Normal validation loss, patience 10 and min_delta=1e-5, restoring epoch {ae['best_epoch']} after {ae['epochs_run']} epochs. The anomaly score was per-record reconstruction MSE. Its threshold, {ae['threshold']!r}, was the 95th percentile of Normal validation scores. Validation macro-F1 was {ae['validation_macro_f1']:.4f}, with detection {ae['validation_detection_rate']:.2%} and false alarms {ae['validation_false_alarm_rate']:.2%}.
 
-The MLP used {mlp['training_rows']:,} training attacks from eight known types, excluding Normal and Backdoor. A training-fitted LabelEncoder defined the softmax class order. The architecture was 194→128→64→8, with ReLU hidden layers and softmax output, Adam and sparse categorical cross-entropy. Validation early stopping restored epoch {mlp['best_epoch']} after {mlp['epochs_run']} epochs. Its validation macro-F1 was {mlp['validation_macro_f1']:.4f}. Both Keras models used seed 42, batches of 256, a maximum of 100 epochs, and restored the best validation-loss weights.
+The MLP used {mlp['training_rows']:,} training attacks from eight known types, excluding Normal and Backdoor. A training-fitted LabelEncoder defined the softmax class order. The architecture was 194→128→64→8, with ReLU hidden layers and softmax output, Adam and sparse categorical cross-entropy. Early stopping monitored {mlp.get('early_stopping_monitor', 'val_loss')} and restored epoch {mlp['best_epoch']} after {mlp['epochs_run']} epochs. Its validation macro-F1 was {mlp['validation_macro_f1']:.4f}. Both Keras models used seed 42. AE used learning rate {ae.get('learning_rate', 0.001):g}, batch size {ae['batch_size']} and at most {ae['max_epochs']} epochs. MLP used learning rate {mlp.get('learning_rate', 0.001):g}, batch size {mlp['batch_size']}, at most {mlp['max_epochs']} epochs and patience {mlp['patience']}. Architecture, training subsets and preprocessing were unchanged. MLP fit timings include the per-epoch validation macro-F1 callback where used.
 
 The RBF SVM sampled up to 3,000 training rows per class with seed 42, retaining smaller classes in full ({svm['training_rows']:,} training records). Validation and test subsets were not capped. C=1 and C=10 were compared using validation macro-F1; C={svm['C']:g} was retained at {svm['validation_macro_f1']:.4f}. With probability=True, predictions used the class at the maximum predicted probability, matching the app's classifier contract. The selected candidate was saved directly without a train+validation refit.
 
@@ -98,7 +124,8 @@ The detector was evaluated as Normal versus Attack on the full test set. Each cl
 
 AE test detection was {ae['test_detection_rate']:.2%}, while test false alarms were {ae['test_false_alarm_rate']:.2%}, compared with 5% on validation. Aggregate classifier accuracy should be read alongside macro-F1 because of class imbalance. The MLP assigned {analysis_to_exploits:.2%} of Analysis records to Exploits. DoS recall was {dos_mlp:.2%} for MLP and {dos_svm:.2%} for SVM. Analysis recall was {analysis_mlp:.2%} / {analysis_svm:.2%} (MLP / SVM), and Worms recall was {worms_mlp:.2%} / {worms_svm:.2%}. These measured per-class limitations should be retained in the final report rather than hidden by accuracy alone.
 
-Standalone classifier metrics omit Stage 1 misses and Unknown rejection. These results therefore do not establish final two-stage or zero-day performance. Cross-team model selection and final end-to-end evaluation remain with the integration owner. No hyperparameters were changed after seeing test results.
+Standalone classifier metrics omit Stage 1 misses and Unknown rejection. These results therefore do not establish final two-stage or zero-day performance. Cross-team model selection and final end-to-end evaluation remain with the integration owner. Selection in each training experiment uses validation, not test scores.
+{followup}
 
 ## Reproducibility and figures
 
@@ -114,7 +141,7 @@ This section is the member's contribution for Ali to incorporate; it is not the 
     for name, content in [("member4_handoff.md", handoff), ("member4_section.md", section)]:
         path = base / "report" / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8", newline="\n")
+        path.write_text(content.rstrip() + "\n", encoding="utf-8", newline="\n")
         print(path)
 
 

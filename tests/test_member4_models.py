@@ -63,6 +63,18 @@ class Member4Artifacts(unittest.TestCase):
         self.assertNotIn("Backdoor", self.svm.classes_)
         self.assertNotIn("Normal", self.svm.classes_)
 
+    def test_followup_retains_or_improves_validation_score(self):
+        baseline = json.loads((ROOT / "report/member4_baseline_metadata.json").read_text())["models"]
+        trials = pd.read_csv(ROOT / "report/member4/training_experiments.csv")
+        self.assertFalse(any("test" in column for column in trials.columns))
+        for name in ["Autoencoder", "MLP"]:
+            candidates = trials[trials.model == name]
+            selected = candidates[candidates.selected]
+            self.assertEqual(len(selected), 1)
+            self.assertAlmostEqual(selected.iloc[0].validation_macro_f1, candidates.validation_macro_f1.max())
+            self.assertAlmostEqual(selected.iloc[0].validation_macro_f1, self.metadata[name]["validation_macro_f1"])
+            self.assertGreaterEqual(self.metadata[name]["validation_macro_f1"], baseline[name]["validation_macro_f1"] - 1e-10)
+
     def test_saved_models_reproduce_full_test_metrics(self):
         # Recompute the published metrics from reloaded artifacts on the correct subsets.
         scores = np.mean((self.X - self.ae.predict(self.X, verbose=0)) ** 2, axis=1)

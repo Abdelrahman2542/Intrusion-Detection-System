@@ -96,3 +96,34 @@ on known attacks only, not end-to-end metrics including Stage 1 and Unknown reje
 The member 4 checks reload the saved models, verify metadata/schema/training caps,
 recompute all published test metrics, and exercise both classifier formats through
 the existing pipeline in memory. They do not change deployment files or retrain.
+
+## Follow-up neural-network training
+
+The original delivered run remains recorded in `report/member4_baseline_results.csv`
+and `report/member4_baseline_metadata.json`, with original code and weights in commit
+`1549248`. The extended notebook compares the current incumbent against a small,
+predeclared search:
+
+| Model | Additional configurations | Best epoch / candidate selection |
+| --- | --- | --- |
+| Autoencoder | Adam learning rates 0.0003 and 0.003; batch 256, at most 100 epochs | Epoch by Normal validation loss; candidate by validation binary macro-F1 |
+| MLP | Learning rate / batch: 0.001/256, 0.0003/256, 0.001/512; at most 120 epochs | Epoch and candidate by validation eight-class macro-F1 |
+
+MLP uses a small callback to calculate full validation macro-F1 each epoch, with
+patience 15 and best weights restored. AE keeps its original Normal-only validation
+loss stopping rule and 95th-percentile threshold. No architecture, class weighting,
+data split or preprocessing changes are made. SVM retains the already completed
+C=1/10 search.
+
+An incumbent is retained if no new candidate improves validation macro-F1; ties
+also retain it. If retained, its original fit duration and training environment
+are preserved. Fit times for new MLP runs include the extra per-epoch validation
+callback. Trial settings, measured fit durations, validation scores and selected
+flags are in `report/member4/training_experiments.csv`; no trial test scores are
+calculated during selection. When rerunning, the current delivered model becomes
+the incumbent; the original baseline snapshot remains unchanged.
+
+Only the selected candidate is evaluated on test after the search. The baseline
+test results had already been reported before this follow-up, so these are
+follow-up measurements rather than a new untouched holdout evaluation. The fixed
+search is not extended in response to its test results.
