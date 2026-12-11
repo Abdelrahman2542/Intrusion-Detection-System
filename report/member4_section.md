@@ -6,7 +6,7 @@ All models used the shared UNSW-NB15 split and Karim's fitted preprocessor. Back
 
 The Autoencoder learned Normal traffic only (47,600 records). Its Dense architecture was 194→64→16→64→194, with ReLU hidden activations, sigmoid reconstruction, Adam and mean squared error. Early stopping used Normal validation loss, patience 10 and min_delta=1e-5, restoring epoch 84 after 94 epochs. The anomaly score was per-record reconstruction MSE. Its threshold, 0.0003145711107927273, was the 95th percentile of Normal validation scores. Validation macro-F1 was 0.7983, with detection 73.71% and false alarms 5.00%.
 
-The MLP used 99,955 training attacks from eight known types, excluding Normal and Backdoor. A training-fitted LabelEncoder defined the softmax class order. The architecture was 194→128→64→8, with ReLU hidden layers and softmax output, Adam and sparse categorical cross-entropy. Early stopping monitored val_macro_f1 and restored epoch 85 after 100 epochs. Its validation macro-F1 was 0.6233. Both Keras models used seed 42. AE used learning rate 0.0003, batch size 256 and at most 100 epochs. MLP used learning rate 0.001, batch size 512, at most 120 epochs and patience 15. Architecture, training subsets and preprocessing were unchanged. MLP fit timings include the per-epoch validation macro-F1 callback where used.
+The MLP used 99,955 training attacks from eight known types, excluding Normal and Backdoor. A training-fitted LabelEncoder defined the softmax class order. The architecture was 194→128→64→8, with ReLU hidden layers and softmax output, Adam and sparse categorical cross-entropy. Early stopping monitored val_macro_f1 and restored epoch 58 after 73 epochs. Its validation macro-F1 was 0.6615. Both Keras models used seed 42. AE used learning rate 0.0003, batch size 256 and at most 100 epochs. MLP used learning rate 0.001, batch size 512, at most 120 epochs and patience 15. Its selected training class-weighting mode was sqrt_balanced; weights were derived from training only, with unweighted validation/test metrics. Architecture, training subsets and preprocessing were unchanged. MLP fit timings include the per-epoch validation macro-F1 callback where used. For weighted runs, training loss is weighted and validation loss is unweighted, as labeled in the loss plot.
 
 The RBF SVM sampled up to 3,000 training rows per class with seed 42, retaining smaller classes in full (17,774 training records). Validation and test subsets were not capped. C=1 and C=10 were compared using validation macro-F1; C=10 was retained at 0.5791. With probability=True, predictions used the class at the maximum predicted probability, matching the app's classifier contract. The selected candidate was saved directly without a train+validation refit.
 
@@ -15,12 +15,12 @@ The RBF SVM sampled up to 3,000 training rows per class with seed 42, retaining 
 | Model | Stage | Test accuracy | Macro precision | Macro recall | Macro-F1 | Train s | Predict s | Size MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Autoencoder | 1 | 0.8406 | 0.8473 | 0.8484 | 0.8406 | 43.250 | 3.433 | 0.3406 |
-| MLP | 2 | 0.7905 | 0.5938 | 0.5219 | 0.5069 | 65.341 | 1.829 | 0.4105 |
+| MLP | 2 | 0.7867 | 0.5425 | 0.6228 | 0.5591 | 49.656 | 1.714 | 0.4105 |
 | SVM | 2 | 0.7686 | 0.5497 | 0.5655 | 0.5150 | 73.617 | 74.266 | 1.1551 |
 
 The detector was evaluated as Normal versus Attack on the full test set. Each classifier was evaluated separately on 44,749 test records of the eight known attack types. Precision, recall and F1 are macro-averaged; the Keras times include their actual early-stopped fit, and SVM training time is the selected candidate's fit duration. Full candidate fitting times are retained in metadata. Timing and file size are measured values, not estimates.
 
-AE test detection was 77.11%, while test false alarms were 7.42%, compared with 5% on validation. Aggregate classifier accuracy should be read alongside macro-F1 because of class imbalance. The MLP assigned 70.01% of Analysis records to Exploits. DoS recall was 21.13% for MLP and 68.55% for SVM. Analysis recall was 0.00% / 0.89% (MLP / SVM), and Worms recall was 9.09% / 15.91%. These measured per-class limitations should be retained in the final report rather than hidden by accuracy alone.
+AE test detection was 77.11%, while test false alarms were 7.42%, compared with 5% on validation. Aggregate classifier accuracy should be read alongside macro-F1 because of class imbalance. The MLP assigned 20.24% of Analysis records to Exploits. DoS recall was 59.82% for MLP and 68.55% for SVM. Analysis recall was 0.00% / 0.89% (MLP / SVM), and Worms recall was 50.00% / 15.91%. These measured per-class limitations should be retained in the final report rather than hidden by accuracy alone.
 
 Standalone classifier metrics omit Stage 1 misses and Unknown rejection. These results therefore do not establish final two-stage or zero-day performance. Cross-team model selection and final end-to-end evaluation remain with the integration owner. Selection in each training experiment uses validation, not test scores.
 
@@ -29,12 +29,26 @@ Standalone classifier metrics omit Stage 1 misses and Unknown rejection. These r
 | Model | Baseline validation F1 | Selected validation F1 | Baseline test F1 | Selected test F1 |
 | --- | ---: | ---: | ---: | ---: |
 | Autoencoder | 0.7827 | 0.7983 | 0.8194 | 0.8406 |
-| MLP | 0.6055 | 0.6233 | 0.4945 | 0.5069 |
+| MLP | 0.6055 | 0.6615 | 0.4945 | 0.5591 |
 | SVM | 0.5791 | 0.5791 | 0.5150 | 0.5150 |
 
 The original measured baseline is preserved in member4_baseline_results.csv and member4_baseline_metadata.json (original code/artifacts: commit 1549248). The fixed search tries two AE learning rates and three MLP learning-rate/batch-size configurations. MLP early stopping now monitors validation macro-F1, while AE still monitors Normal validation loss. Candidates and epochs are selected using validation only; the incumbent wins ties. SVM's prescribed C=1/10 experiment is retained. Trial records are in report/member4/training_experiments.csv and the model metadata.
 
 Baseline test scores were already published before this follow-up. These are follow-up measurements, not a new untouched holdout evaluation. No follow-up test score is used to select a candidate.
+
+## MLP training-only class weighting
+
+Exactly two additional MLP candidates used square-root-balanced and balanced weights, computed only from the encoded training attack labels. The architecture, cross-entropy loss family, split and preprocessing stayed unchanged. Both used Adam learning rate 0.001, batch 512, seed 42 and at most 120 epochs, with unweighted validation macro-F1 early stopping.
+
+| Candidate | Validation macro-F1 | Fit seconds | Selected |
+| --- | ---: | ---: | --- |
+| weighting_incumbent | 0.623262 | 65.341 | No |
+| mlp_weight_sqrt_balanced | 0.661468 | 49.656 | Yes |
+| mlp_weight_balanced | 0.574948 | 43.460 | No |
+
+Replaced the incumbent. Validation macro-F1: 0.623262 → 0.661468. Test macro-F1 before weighting: 0.506866; current: 0.559101. The decision was made before evaluating a selected replacement on test. Ties retain the incumbent. The earlier test set had already been reported; this is a follow-up, not a new untouched holdout.
+
+Exact weights and training environment are in the metadata, and the three-row comparison is in report/member4/mlp_class_weight_experiments.csv. Validation and test metrics are unweighted. AE and SVM were not retrained or replaced in the focused run.
 
 
 ## Reproducibility and figures

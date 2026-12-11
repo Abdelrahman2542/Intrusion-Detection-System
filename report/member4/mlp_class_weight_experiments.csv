@@ -1,0 +1,4 @@
+trial,learning_rate,batch_size,max_epochs,patience,min_delta,monitor,epochs_run,best_epoch,validation_macro_f1,train_time_s,class_weighting,model,selected
+weighting_incumbent,0.001,512,120,15,0.0001,val_macro_f1,100,85,0.6232618321676633,65.34053450000647,none,MLP,False
+mlp_weight_sqrt_balanced,0.001,512,120,15,0.0001,val_macro_f1,73,58,0.6614677143188432,49.656135400000494,sqrt_balanced,MLP,True
+mlp_weight_balanced,0.001,512,120,15,0.0001,val_macro_f1,65,50,0.5749475520413742,43.460267899994506,balanced,MLP,False

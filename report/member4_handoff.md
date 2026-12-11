@@ -9,10 +9,11 @@ Library versions: python 3.12.16, numpy 2.4.6, pandas 2.2.3, scikit-learn 1.6.1,
 - Autoencoder: 194→64→16→64→194, ReLU hidden layers, sigmoid output, Adam/MSE; 47,600 Normal training rows. Ran 94 epochs and restored epoch 84.
 - AE threshold: **0.0003145711107927273**, the 95th percentile of validation Normal MSE.
 - AE validation macro-F1: **0.79825676**; detection rate **0.73707483**; false alarm rate **0.05000000**.
-- MLP: 194→128→64→8, ReLU/ReLU/softmax, Adam/sparse categorical cross-entropy; 99,955 known-attack training rows. Ran 100 epochs and restored epoch 85.
-- MLP validation macro-F1: **0.62326183**.
+- MLP: 194→128→64→8, ReLU/ReLU/softmax, Adam/sparse categorical cross-entropy; 99,955 known-attack training rows. Ran 73 epochs and restored epoch 58.
+- MLP validation macro-F1: **0.66146771**.
 - Selected AE learning rate: 0.0003; batch size: 256; stopping monitor: val_loss.
 - Selected MLP learning rate: 0.001; batch size: 512; stopping monitor: val_macro_f1.
+- Selected MLP training class weighting: sqrt_balanced. Validation/test metrics are unweighted; exact weights are in the model metadata.
 - SVM: RBF, probability=True, random_state=42, selected **C=10** by validation macro-F1 **0.57909936**. Training cap: 3,000 per class (17,774 rows total). Candidate scores are in the metadata and notebook.
 - MLP/SVM probability-column class order: `["Analysis", "DoS", "Exploits", "Fuzzers", "Generic", "Reconnaissance", "Shellcode", "Worms"]`.
 
@@ -21,7 +22,7 @@ Library versions: python 3.12.16, numpy 2.4.6, pandas 2.2.3, scikit-learn 1.6.1,
 | Model | Stage | Test accuracy | Macro precision | Macro recall | Macro-F1 | Train s | Predict s | Size MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Autoencoder | 1 | 0.8406 | 0.8473 | 0.8484 | 0.8406 | 43.250 | 3.433 | 0.3406 |
-| MLP | 2 | 0.7905 | 0.5938 | 0.5219 | 0.5069 | 65.341 | 1.829 | 0.4105 |
+| MLP | 2 | 0.7867 | 0.5425 | 0.6228 | 0.5591 | 49.656 | 1.714 | 0.4105 |
 | SVM | 2 | 0.7686 | 0.5497 | 0.5655 | 0.5150 | 73.617 | 74.266 | 1.1551 |
 
 AE test attack detection rate: 0.77111092; false alarm rate: 0.07421622.
@@ -49,9 +50,23 @@ No group message or Drive upload was sent automatically.
 | Model | Baseline validation F1 | Selected validation F1 | Baseline test F1 | Selected test F1 |
 | --- | ---: | ---: | ---: | ---: |
 | Autoencoder | 0.7827 | 0.7983 | 0.8194 | 0.8406 |
-| MLP | 0.6055 | 0.6233 | 0.4945 | 0.5069 |
+| MLP | 0.6055 | 0.6615 | 0.4945 | 0.5591 |
 | SVM | 0.5791 | 0.5791 | 0.5150 | 0.5150 |
 
 The original measured baseline is preserved in member4_baseline_results.csv and member4_baseline_metadata.json (original code/artifacts: commit 1549248). The fixed search tries two AE learning rates and three MLP learning-rate/batch-size configurations. MLP early stopping now monitors validation macro-F1, while AE still monitors Normal validation loss. Candidates and epochs are selected using validation only; the incumbent wins ties. SVM's prescribed C=1/10 experiment is retained. Trial records are in report/member4/training_experiments.csv and the model metadata.
 
 Baseline test scores were already published before this follow-up. These are follow-up measurements, not a new untouched holdout evaluation. No follow-up test score is used to select a candidate.
+
+## MLP training-only class weighting
+
+Exactly two additional MLP candidates used square-root-balanced and balanced weights, computed only from the encoded training attack labels. The architecture, cross-entropy loss family, split and preprocessing stayed unchanged. Both used Adam learning rate 0.001, batch 512, seed 42 and at most 120 epochs, with unweighted validation macro-F1 early stopping.
+
+| Candidate | Validation macro-F1 | Fit seconds | Selected |
+| --- | ---: | ---: | --- |
+| weighting_incumbent | 0.623262 | 65.341 | No |
+| mlp_weight_sqrt_balanced | 0.661468 | 49.656 | Yes |
+| mlp_weight_balanced | 0.574948 | 43.460 | No |
+
+Replaced the incumbent. Validation macro-F1: 0.623262 → 0.661468. Test macro-F1 before weighting: 0.506866; current: 0.559101. The decision was made before evaluating a selected replacement on test. Ties retain the incumbent. The earlier test set had already been reported; this is a follow-up, not a new untouched holdout.
+
+Exact weights and training environment are in the metadata, and the three-row comparison is in report/member4/mlp_class_weight_experiments.csv. Validation and test metrics are unweighted. AE and SVM were not retrained or replaced in the focused run.

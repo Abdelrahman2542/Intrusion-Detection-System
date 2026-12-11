@@ -1,5 +1,6 @@
 """Execute member 4 notebooks locally with this Python interpreter, without Colab."""
 import argparse
+import copy
 import os
 from pathlib import Path
 import sys
@@ -9,7 +10,7 @@ import time
 def main():
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--notebook", choices=["all", "deep-learning", "svm"], default="all")
+    parser.add_argument("--notebook", choices=["all", "deep-learning", "svm", "mlp-weighting"], default="all")
     parser.add_argument("--base-dir", type=Path, default=root,
                         help="Project data and artifact folder; defaults to this repository")
     args = parser.parse_args()
@@ -32,33 +33,48 @@ def main():
         "TF_CPP_MIN_LOG_LEVEL": "2",
     })
     names = {"deep-learning": "05_deep_learning.ipynb", "svm": "07_svm.ipynb"}
-    selected = list(names.values()) if args.notebook == "all" else [names[args.notebook]]
+    selected = list(names.values()) if args.notebook == "all" else [names["deep-learning" if args.notebook == "mlp-weighting" else args.notebook]]
     print(f"Training member 4 models under {base}; active app aliases/config are preserved.", flush=True)
     # Sequential execution avoids concurrent updates to the shared member 4 CSV/metadata.
     for name in selected:
         path = root / "notebooks" / name
         notebook = nbformat.read(path, as_version=4)
         nbformat.validate(notebook)
+        focused = args.notebook == "mlp-weighting"
+        execution_notebook = notebook
+        if focused:
+            # Run setup plus MLP only; retain the earlier AE source and outputs.
+            cells = [copy.deepcopy(cell) for cell in notebook.cells
+                     if "member4_weighting_run" in cell.metadata.get("tags", [])]
+            if not cells:
+                raise ValueError("No cells tagged for the focused MLP weighting run")
+            execution_notebook = nbformat.v4.new_notebook(cells=cells, metadata=copy.deepcopy(notebook.metadata))
         manager = KernelManager(kernel_name="python3")
         manager.kernel_spec.argv = [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"]
 
         def progress(cell, cell_index, **kwargs):
-            print(f"{name}: cell {cell_index + 1}/{len(notebook.cells)} ({cell.cell_type})", flush=True)
+            print(f"{name}: cell {cell_index + 1}/{len(execution_notebook.cells)} ({cell.cell_type})", flush=True)
 
         started = time.perf_counter()
         client = NotebookClient(
-            notebook, km=manager, timeout=3600,
+            execution_notebook, km=manager, timeout=3600,
             resources={"metadata": {"path": str(root)}}, on_cell_start=progress,
         )
         try:
             client.execute(env=env)
         except Exception:
-            nbformat.write(notebook, temporary / f"failed-{name}")
+            nbformat.write(execution_notebook, temporary / f"failed-{name}")
             raise
         finally:
             if manager.has_kernel:
                 manager.shutdown_kernel(now=True)
         # Update source notebook only after every cell succeeds; models/CSV are saved per section.
+        if focused:
+            executed = {cell.id: cell for cell in execution_notebook.cells}
+            notebook.cells = [executed.get(cell.id, cell) for cell in notebook.cells]
+            notebook.metadata["member4_last_run"] = {
+                "mode": "mlp-weighting", "note": "Setup and MLP cells rerun; earlier AE outputs retained.",
+            }
         nbformat.write(notebook, path)
         print(f"Saved executed {name} ({time.perf_counter() - started:.1f}s)", flush=True)
 

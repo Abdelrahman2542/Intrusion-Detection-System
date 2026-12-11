@@ -1,0 +1,372 @@
+{
+  "models": {
+    "SVM": {
+      "artifact": "models/stage2_svm.joblib",
+      "stage": 2,
+      "class_names": [
+        "Analysis",
+        "DoS",
+        "Exploits",
+        "Fuzzers",
+        "Generic",
+        "Reconnaissance",
+        "Shellcode",
+        "Worms"
+      ],
+      "kernel": "rbf",
+      "C": 10.0,
+      "gamma": "scale",
+      "probability": true,
+      "training_cap_per_class": 3000,
+      "training_counts": {
+        "Analysis": 1700,
+        "DoS": 3000,
+        "Exploits": 3000,
+        "Fuzzers": 3000,
+        "Generic": 3000,
+        "Reconnaissance": 3000,
+        "Shellcode": 963,
+        "Worms": 111
+      },
+      "training_rows": 17774,
+      "validation_rows": 17640,
+      "test_rows": 44749,
+      "validation_macro_f1": 0.5790993569381069,
+      "candidates": [
+        {
+          "C": 1,
+          "validation_macro_f1": 0.5525488720208724,
+          "train_time_s": 76.78651950000494
+        },
+        {
+          "C": 10,
+          "validation_macro_f1": 0.5790993569381069,
+          "train_time_s": 73.61654450000788
+        }
+      ],
+      "selection_rule": "highest validation macro-F1, lower C on exact tie",
+      "test_metrics": {
+        "model": "SVM",
+        "stage": 2,
+        "accuracy": 0.7685981809649378,
+        "precision": 0.5497432686896555,
+        "recall": 0.5655267863519648,
+        "f1": 0.5149835905910474,
+        "train_time_s": 73.61654450000788,
+        "predict_time_s": 74.26607579999836,
+        "size_mb": 1.1551389694213867
+      },
+      "environment": {
+        "started_utc": "2026-12-11T14:57:33.736469+00:00",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "machine": "AMD64",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 16,
+        "runtime": "local",
+        "versions": {
+          "python": "3.12.16",
+          "numpy": "2.4.6",
+          "pandas": "2.2.3",
+          "scikit-learn": "1.6.1",
+          "joblib": "1.6.0",
+          "scipy": "1.18.1"
+        }
+      },
+      "preprocessor_sha256": "748f5f037741a74f7e267301d43318f40e7cd6ee4274c34e49f3d36e0bba82c6",
+      "split": {
+        "train": 147555,
+        "validation": 26040,
+        "test": 82332,
+        "random_state": 42
+      },
+      "data_sha256": {
+        "UNSW_NB15_training-set.csv": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+        "UNSW_NB15_testing-set.csv": "734fe6642edf758f7c94d7d9149426b49d202fe8e7bf0bef47392489c3c0a559"
+      }
+    },
+    "Autoencoder": {
+      "artifact": "models/stage1_ae.keras",
+      "stage": 1,
+      "architecture": [
+        194,
+        64,
+        16,
+        64,
+        194
+      ],
+      "optimizer": "adam",
+      "loss": "mse",
+      "batch_size": 256,
+      "max_epochs": 100,
+      "patience": 10,
+      "min_delta": 1e-05,
+      "learning_rate": 0.0003,
+      "early_stopping_monitor": "val_loss",
+      "selected_trial": "ae_lr_0.0003",
+      "validation_experiments": [
+        {
+          "trial": "incumbent",
+          "learning_rate": 0.001,
+          "batch_size": 256,
+          "max_epochs": 100,
+          "patience": 10,
+          "min_delta": 1e-05,
+          "monitor": "val_loss",
+          "epochs_run": 84,
+          "best_epoch": 74,
+          "validation_macro_f1": 0.7827027112534035,
+          "train_time_s": 38.302240200006054
+        },
+        {
+          "trial": "ae_lr_0.0003",
+          "learning_rate": 0.0003,
+          "batch_size": 256,
+          "max_epochs": 100,
+          "patience": 10,
+          "min_delta": 1e-05,
+          "monitor": "val_loss",
+          "epochs_run": 94,
+          "best_epoch": 84,
+          "validation_macro_f1": 0.798256755116658,
+          "train_time_s": 43.24989110000024
+        },
+        {
+          "trial": "ae_lr_0.003",
+          "learning_rate": 0.003,
+          "batch_size": 256,
+          "max_epochs": 100,
+          "patience": 10,
+          "min_delta": 1e-05,
+          "monitor": "val_loss",
+          "epochs_run": 81,
+          "best_epoch": 71,
+          "validation_macro_f1": 0.7888929936725768,
+          "train_time_s": 36.38944959999935
+        }
+      ],
+      "selection_rule": "highest validation binary macro-F1; incumbent retained on a tie",
+      "training_environment": {
+        "started_utc": "2026-12-11T15:49:45.771306+00:00",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "machine": "AMD64",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 16,
+        "runtime": "local",
+        "versions": {
+          "python": "3.12.16",
+          "numpy": "2.4.6",
+          "pandas": "2.2.3",
+          "scikit-learn": "1.6.1",
+          "joblib": "1.6.0",
+          "scipy": "1.18.1",
+          "tensorflow": "2.22.0",
+          "keras": "3.16.0"
+        },
+        "gpus": []
+      },
+      "epochs_run": 94,
+      "best_epoch": 84,
+      "training_rows": 47600,
+      "validation_normal_rows": 8400,
+      "threshold": 0.0003145711107927273,
+      "threshold_rule": "95th percentile of validation Normal MSE",
+      "validation_macro_f1": 0.798256755116658,
+      "validation_detection_rate": 0.7370748299319728,
+      "validation_false_alarm_rate": 0.05,
+      "test_detection_rate": 0.7711109150269125,
+      "test_false_alarm_rate": 0.07421621621621621,
+      "test_rows": 82332,
+      "test_metrics": {
+        "model": "Autoencoder",
+        "stage": 1,
+        "accuracy": 0.8406209007433318,
+        "precision": 0.8473381553345217,
+        "recall": 0.8484473494053482,
+        "f1": 0.8406093129741437,
+        "train_time_s": 43.24989110000024,
+        "predict_time_s": 3.432537400003639,
+        "size_mb": 0.3406057357788086
+      },
+      "environment": {
+        "started_utc": "2026-12-11T15:49:45.771306+00:00",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "machine": "AMD64",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 16,
+        "runtime": "local",
+        "versions": {
+          "python": "3.12.16",
+          "numpy": "2.4.6",
+          "pandas": "2.2.3",
+          "scikit-learn": "1.6.1",
+          "joblib": "1.6.0",
+          "scipy": "1.18.1",
+          "tensorflow": "2.22.0",
+          "keras": "3.16.0"
+        },
+        "gpus": []
+      },
+      "preprocessor_sha256": "748f5f037741a74f7e267301d43318f40e7cd6ee4274c34e49f3d36e0bba82c6",
+      "split": {
+        "train": 147555,
+        "validation": 26040,
+        "test": 82332,
+        "random_state": 42
+      },
+      "data_sha256": {
+        "UNSW_NB15_training-set.csv": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+        "UNSW_NB15_testing-set.csv": "734fe6642edf758f7c94d7d9149426b49d202fe8e7bf0bef47392489c3c0a559"
+      }
+    },
+    "MLP": {
+      "artifact": "models/stage2_mlp.keras",
+      "stage": 2,
+      "class_names": [
+        "Analysis",
+        "DoS",
+        "Exploits",
+        "Fuzzers",
+        "Generic",
+        "Reconnaissance",
+        "Shellcode",
+        "Worms"
+      ],
+      "architecture": [
+        194,
+        128,
+        64,
+        8
+      ],
+      "optimizer": "adam",
+      "loss": "sparse_categorical_crossentropy",
+      "batch_size": 512,
+      "max_epochs": 120,
+      "patience": 15,
+      "min_delta": 0.0001,
+      "learning_rate": 0.001,
+      "early_stopping_monitor": "val_macro_f1",
+      "selected_trial": "mlp_lr_0.001_batch_512",
+      "validation_experiments": [
+        {
+          "trial": "incumbent",
+          "learning_rate": 0.001,
+          "batch_size": 256,
+          "max_epochs": 100,
+          "patience": 10,
+          "min_delta": 1e-05,
+          "monitor": "val_loss",
+          "epochs_run": 87,
+          "best_epoch": 77,
+          "validation_macro_f1": 0.6055107619310884,
+          "train_time_s": 82.38818540000648
+        },
+        {
+          "trial": "mlp_lr_0.001_batch_256",
+          "learning_rate": 0.001,
+          "batch_size": 256,
+          "max_epochs": 120,
+          "patience": 15,
+          "min_delta": 0.0001,
+          "monitor": "val_macro_f1",
+          "epochs_run": 81,
+          "best_epoch": 66,
+          "validation_macro_f1": 0.6197834980642911,
+          "train_time_s": 78.57804799999576
+        },
+        {
+          "trial": "mlp_lr_0.0003_batch_256",
+          "learning_rate": 0.0003,
+          "batch_size": 256,
+          "max_epochs": 120,
+          "patience": 15,
+          "min_delta": 0.0001,
+          "monitor": "val_macro_f1",
+          "epochs_run": 78,
+          "best_epoch": 63,
+          "validation_macro_f1": 0.5706578199327522,
+          "train_time_s": 77.00587019999512
+        },
+        {
+          "trial": "mlp_lr_0.001_batch_512",
+          "learning_rate": 0.001,
+          "batch_size": 512,
+          "max_epochs": 120,
+          "patience": 15,
+          "min_delta": 0.0001,
+          "monitor": "val_macro_f1",
+          "epochs_run": 100,
+          "best_epoch": 85,
+          "validation_macro_f1": 0.6232618321676633,
+          "train_time_s": 65.34053450000647
+        }
+      ],
+      "selection_rule": "highest validation known-attack macro-F1; incumbent retained on a tie",
+      "training_environment": {
+        "started_utc": "2026-12-11T15:49:45.771306+00:00",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "machine": "AMD64",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 16,
+        "runtime": "local",
+        "versions": {
+          "python": "3.12.16",
+          "numpy": "2.4.6",
+          "pandas": "2.2.3",
+          "scikit-learn": "1.6.1",
+          "joblib": "1.6.0",
+          "scipy": "1.18.1",
+          "tensorflow": "2.22.0",
+          "keras": "3.16.0"
+        },
+        "gpus": []
+      },
+      "epochs_run": 100,
+      "best_epoch": 85,
+      "training_rows": 99955,
+      "validation_rows": 17640,
+      "test_rows": 44749,
+      "validation_macro_f1": 0.6232618321676633,
+      "test_metrics": {
+        "model": "MLP",
+        "stage": 2,
+        "accuracy": 0.7904534179534738,
+        "precision": 0.5938130213654776,
+        "recall": 0.5218605772811189,
+        "f1": 0.5068658190738426,
+        "train_time_s": 65.34053450000647,
+        "predict_time_s": 1.8291660999966552,
+        "size_mb": 0.4105195999145508
+      },
+      "environment": {
+        "started_utc": "2026-12-11T15:49:45.771306+00:00",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "machine": "AMD64",
+        "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+        "logical_cpus": 16,
+        "runtime": "local",
+        "versions": {
+          "python": "3.12.16",
+          "numpy": "2.4.6",
+          "pandas": "2.2.3",
+          "scikit-learn": "1.6.1",
+          "joblib": "1.6.0",
+          "scipy": "1.18.1",
+          "tensorflow": "2.22.0",
+          "keras": "3.16.0"
+        },
+        "gpus": []
+      },
+      "preprocessor_sha256": "748f5f037741a74f7e267301d43318f40e7cd6ee4274c34e49f3d36e0bba82c6",
+      "split": {
+        "train": 147555,
+        "validation": 26040,
+        "test": 82332,
+        "random_state": 42
+      },
+      "data_sha256": {
+        "UNSW_NB15_training-set.csv": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+        "UNSW_NB15_testing-set.csv": "734fe6642edf758f7c94d7d9149426b49d202fe8e7bf0bef47392489c3c0a559"
+      }
+    }
+  }
+}

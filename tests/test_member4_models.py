@@ -68,12 +68,41 @@ class Member4Artifacts(unittest.TestCase):
         trials = pd.read_csv(ROOT / "report/member4/training_experiments.csv")
         self.assertFalse(any("test" in column for column in trials.columns))
         for name in ["Autoencoder", "MLP"]:
-            candidates = trials[trials.model == name]
+            if name == "MLP" and "weighting_experiment" in self.metadata[name]:
+                candidates = pd.read_csv(ROOT / "report/member4/mlp_class_weight_experiments.csv")
+            else:
+                candidates = trials[trials.model == name]
             selected = candidates[candidates.selected]
             self.assertEqual(len(selected), 1)
             self.assertAlmostEqual(selected.iloc[0].validation_macro_f1, candidates.validation_macro_f1.max())
             self.assertAlmostEqual(selected.iloc[0].validation_macro_f1, self.metadata[name]["validation_macro_f1"])
             self.assertGreaterEqual(self.metadata[name]["validation_macro_f1"], baseline[name]["validation_macro_f1"] - 1e-10)
+
+    def test_weighting_only_promotes_a_strict_validation_improvement(self):
+        details = self.metadata["MLP"]["weighting_experiment"]
+        before = json.loads((ROOT / "report/member4_pre_weighting_metadata.json").read_text())["models"]["MLP"]
+        self.assertAlmostEqual(details["baseline_validation_macro_f1"], before["validation_macro_f1"])
+        self.assertAlmostEqual(details["selected_validation_macro_f1"], self.metadata["MLP"]["validation_macro_f1"])
+        self.assertEqual(details["weights_computed_from"], "training attack labels only")
+        self.assertFalse(details["validation_metrics_weighted"])
+        self.assertEqual(len(details["candidates"]), 3)  # incumbent and exactly two new trials
+        train = pd.read_csv(ROOT / "data/UNSW_NB15_training-set.csv")
+        train = train[train.attack_cat != "Backdoor"]
+        tr, _ = train_test_split(train, test_size=0.15, stratify=train.attack_cat, random_state=42)
+        counts = tr.loc[tr.attack_cat != "Normal", "attack_cat"].value_counts()
+        for mode, exponent in [("balanced", 1.0), ("sqrt_balanced", 0.5)]:
+            actual = details["class_weights_by_trial"][mode]
+            self.assertEqual(set(actual), set(counts.index))
+            for name, count in counts.items():
+                self.assertAlmostEqual(actual[name], (counts.sum() / (8 * count)) ** exponent)
+        if details["replacement_performed"]:
+            self.assertGreater(details["selected_validation_macro_f1"], details["baseline_validation_macro_f1"])
+        else:
+            self.assertAlmostEqual(details["selected_validation_macro_f1"], details["baseline_validation_macro_f1"])
+            actual_hash = hashlib.sha256((ROOT / "models/stage2_mlp.keras").read_bytes()).hexdigest()
+            self.assertEqual(actual_hash, details["incumbent_artifact_sha256"])
+            prior_results = pd.read_csv(ROOT / "report/member4_pre_weighting_results.csv").set_index("model")
+            pd.testing.assert_series_equal(self.results.loc["MLP"], prior_results.loc["MLP"])
 
     def test_saved_models_reproduce_full_test_metrics(self):
         # Recompute the published metrics from reloaded artifacts on the correct subsets.

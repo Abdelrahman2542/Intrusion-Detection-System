@@ -121,9 +121,56 @@ are preserved. Fit times for new MLP runs include the extra per-epoch validation
 callback. Trial settings, measured fit durations, validation scores and selected
 flags are in `report/member4/training_experiments.csv`; no trial test scores are
 calculated during selection. When rerunning, the current delivered model becomes
-the incumbent; the original baseline snapshot remains unchanged.
+the incumbent; the original baseline snapshot remains unchanged. This earlier
+learning-rate/batch-size search is retained in commit `d5bcbd4`. The latest MLP
+section now runs the separate weighting comparison below rather than repeating
+the three earlier MLP configurations.
 
 Only the selected candidate is evaluated on test after the search. The baseline
 test results had already been reported before this follow-up, so these are
 follow-up measurements rather than a new untouched holdout evaluation. The fixed
 search is not extended in response to its test results.
+
+## Two MLP class-weighting experiments
+
+Run only the requested weighting comparison, keeping AE and SVM untouched:
+
+```powershell
+.venv/Scripts/python.exe src/run_member4_notebooks.py --notebook mlp-weighting
+.venv/Scripts/python.exe src/write_member4_handoff.py
+```
+
+The focused runner executes tagged environment/data/helper/MLP cells in the same
+`05_deep_learning.ipynb` and retains the previously executed AE cells. The notebook
+metadata records this focused execution. A normal Run All also executes the AE
+section; use the focused command when only retraining MLP. Colab users can run
+the shared setup/helper sections and then the MLP section.
+
+The comparison requires the committed incumbent `stage2_mlp.keras` and its metadata.
+It verifies the preprocessor hash and class order and recomputes the incumbent's
+validation macro-F1 before fitting exactly two candidates:
+
+- Balanced weights: `n_training_attacks / (8 * n_training_class)`.
+- Square-root-balanced weights: the square root of those balanced weights.
+
+Weights are computed only from training attack labels and passed to Keras through
+`class_weight` in `.fit()`. No rows are added/removed, and validation/test scores
+remain unweighted. Architecture 194→128→64→8, sparse categorical cross-entropy,
+Adam learning rate 0.001, batch 512 and seed 42 are unchanged. Both trials use
+at most 120 epochs and validation macro-F1 early stopping with patience 15.
+
+Only a strict validation macro-F1 improvement replaces the incumbent. If neither
+improves it, the model file, test figures and existing result row are not rewritten
+or re-evaluated. The three-row comparison (incumbent plus two trials) is stored in
+`report/member4/mlp_class_weight_experiments.csv`; older search records remain in
+`training_experiments.csv`. Pre-weighting results/metadata are preserved under
+`report/member4_pre_weighting_*`, with the original artifact in commit `d5bcbd4`.
+Those pre-weighting snapshots are refreshed before each focused weighting run;
+earlier snapshots remain in Git history. The initial weighting run's incumbent
+was the unweighted model from `d5bcbd4`.
+
+The selected weighting and exact per-class weights are in model metadata. The
+weighted model uses the same ordinary `.keras` inference API; no custom loss or
+callback is needed to load it. Loss plots label weighted training loss separately
+from unweighted validation loss. This is a follow-up to already published test
+results; only validation is used for promotion and test is measured afterward.
