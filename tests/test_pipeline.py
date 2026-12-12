@@ -2,6 +2,7 @@
 import copy
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -57,6 +58,14 @@ class PipelineTests(unittest.TestCase):
         config = dict(self.models[3], stage1_type="typo")
         with patch("pipeline.json.load", return_value=config):
             with self.assertRaisesRegex(ValueError, "stage1_type"):
+                load_models()
+
+    def test_keras_model_with_wrong_input_width_is_rejected(self):
+        config = dict(self.models[3], stage1_type="autoencoder")
+        wrong_ae = SimpleNamespace(input_shape=(None, 10))   # stands in for a Keras model built for 10 features
+        with patch("pipeline.json.load", return_value=config), \
+                patch("keras.models.load_model", return_value=wrong_ae):
+            with self.assertRaisesRegex(ValueError, "Stage 1 expects 10 features"):
                 load_models()
 
 

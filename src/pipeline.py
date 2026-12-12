@@ -49,8 +49,9 @@ def load_models():
         raise ValueError("config.json: class_names order does not match the Stage 2 model")
     width = len(preprocessor.get_feature_names_out())
     for name, model in [("Stage 1", stage1), ("Stage 2", stage2)]:
-        if hasattr(model, "n_features_in_") and model.n_features_in_ != width:
-            raise ValueError(f"{name} expects different features from the shared preprocessor")
+        expects = model.input_shape[-1] if hasattr(model, "input_shape") else model.n_features_in_   # Keras / sklearn
+        if expects != width:
+            raise ValueError(f"{name} expects {expects} features, the shared preprocessor gives {width}")
 
     return preprocessor, stage1, stage2, config
 
