@@ -4,9 +4,11 @@ ML course team project on the UNSW-NB15 dataset. Stage 1, an anomaly detector tr
 
 The final models, chosen on validation macro-F1 (SPECS S7), are listed in `models/config.json` and explained in `report/mohamed_section.md`.
 
-## Run the app on a fresh Windows laptop
+## Run the app on a fresh laptop
 
-You need Python 3.12 (from python.org, with the "py" launcher) and Git. Open PowerShell:
+You need Python 3.12 and Git.
+
+Windows (Python from python.org, with the "py" launcher), in PowerShell:
 
 ```powershell
 git clone https://github.com/Abdelrahman2542/Intrusion-Detection-System.git
@@ -15,6 +17,18 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe -m streamlit run app\app.py
 ```
+
+macOS / Linux, in a terminal:
+
+```bash
+git clone https://github.com/Abdelrahman2542/Intrusion-Detection-System.git
+cd Intrusion-Detection-System
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m streamlit run app/app.py
+```
+
+On a Mac this needs Apple Silicon (M1 or later) with macOS 12 or newer: TensorFlow 2.22.0 has no build for Intel Macs.
 
 `requirements.txt` includes TensorFlow 2.22.0 (about 400 MB to download), because the selected Stage 1 model is a Keras autoencoder. The install takes a few minutes. The versions are pinned so that the teammates' saved models load correctly: don't upgrade them.
 
@@ -25,6 +39,8 @@ Streamlit opens the app in the browser (http://localhost:8501).
 
 ## Check that everything works
 
+The commands in this section and the next are for Windows. On macOS / Linux, use `.venv/bin/python` and forward slashes (e.g. `.venv/bin/python tests/test_app.py`).
+
 ```powershell
 .venv\Scripts\python.exe tests\test_app.py
 .venv\Scripts\python.exe tests\test_pipeline.py
@@ -32,7 +48,7 @@ Streamlit opens the app in the browser (http://localhost:8501).
 ```
 
 - `test_app.py`: 6 headless checks of the app.
-- `test_pipeline.py`: input checks of `src/pipeline.py`.
+- `test_pipeline.py`: input and model checks of `src/pipeline.py`.
 - `evaluate.py`: scores the full test set with the installed models. It writes the end-to-end confusion matrix, the per-class report and the Stage 1 / Backdoor rates to `results/eval/`.
 
 ## How the final models were chosen

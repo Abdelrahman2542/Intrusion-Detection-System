@@ -1,5 +1,6 @@
-# Optional: member 4 training and loading the delivered Keras models.
-# The lightweight app can still use requirements.txt until integration selects Keras.
+# Member 4 training of the Keras models. The app no longer needs this file: its Stage 1 is a Keras
+# autoencoder, so requirements.txt already pins the same TensorFlow / Keras versions below.
+# Keep the two files on the same versions.
 -r requirements.txt
 tensorflow==2.22.0
 keras==3.16.0
