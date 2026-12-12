@@ -16,8 +16,8 @@ Every flow record goes through the shared preprocessor (one-hot `proto`/`service
 2. **Stage 2 (Decision Tree)** only sees the flagged records and gives a probability for each of the
    8 known attack types. If the highest probability is below **0.4030**, the record
    is labeled **Unknown attack**; otherwise it gets the most likely type. The cutoff is the 5th
-   percentile of the top probability on the validation known-attack records, so about 5 % of known
-   attacks in validation are sent to "Unknown" by design.
+   percentile of the top probability on the validation known-attack records, so 3.7 % of known
+   attacks in validation fall below it and are sent to "Unknown" by design (not exactly 5 %, because many records share the same top probability).
 
 Backdoor records were removed before the train/validation split and never used for training, fitting
 or tuning, so they act as an unseen (zero-day) attack in the test set. Both cutoffs were set on the
@@ -121,7 +121,8 @@ without code changes. The Keras model needs TensorFlow 2.22.0 / Keras 3.16.0, pi
   5.0 % of normal validation records (by design) and 9.4 % of normal test records.
 - Backdoor: 95.7 % detected, but only 17.8 % labeled "Unknown attack".
   "Unknown attack" means low classifier confidence; it does not prove that an attack is new.
-- 2.3 % of known attacks are labeled "Unknown attack" (the price of the 5 % cutoff).
+- 2.3 % of known test attacks are labeled "Unknown attack" (3.7 % on validation),
+  the price of the Stage 2 cutoff.
 - The Autoencoder and MLP were trained on a local CPU rather than in Colab; the MLP used class weights,
   and the Autoencoder received follow-up tuning after its first test scores were published (selection
   stayed on validation; see `report/member4_handoff.md`).

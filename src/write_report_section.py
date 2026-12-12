@@ -1,12 +1,16 @@
 # Writes report/mohamed_section.md for Ali: the two-stage system, model selection, end-to-end and
 # zero-day (Backdoor) results, deployment and limitations. Every number is read from the results
-# files, none is typed in. Run after src/integrate.py and src/evaluate.py:
+# files or computed from the installed models; none is typed in. Run after src/integrate.py and
+# src/evaluate.py:
 #   .venv\Scripts\python.exe src\write_report_section.py
 import glob
 import json
 import os
 
 import pandas as pd
+from sklearn.model_selection import train_test_split
+
+from pipeline import load_models
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 
@@ -82,6 +86,16 @@ if summary["backdoor_unknown_rate"] < 0.5:
                      '"Unknown attack": the alert is raised, but the attack name is wrong.')
 else:
     backdoor_note = 'Most flagged Backdoor records end up as "Unknown attack", as intended.'
+# share of validation known attacks below the Stage 2 cutoff (sent to "Unknown attack" by design).
+# Not exactly 5 % when the top probabilities have ties, e.g. a Decision Tree's few leaf values.
+pre, _, stage2, _ = load_models()
+train = pd.read_csv(path("data/UNSW_NB15_training-set.csv"))
+train = train[train["attack_cat"] != "Backdoor"]
+_, val = train_test_split(train, test_size=0.15, stratify=train["attack_cat"], random_state=42)   # the S3 split
+X_val = pre.transform(val[val["label"] == 1])
+proba = stage2.predict_proba(X_val) if config["stage2_type"] == "sklearn" else stage2.predict(X_val, verbose=0)
+val_unknown_share = (proba.max(axis=1) < config["stage2_conf_threshold"]).mean()
+
 ext1 = ".keras" if config["stage1_type"] == "autoencoder" else ".joblib"
 ext2 = ".keras" if config["stage2_type"] == "keras" else ".joblib"
 uses_keras = ".keras" in (ext1, ext2)
@@ -104,8 +118,8 @@ Every flow record goes through the shared preprocessor (one-hot `proto`/`service
 2. **Stage 2 ({w2['model']})** only sees the flagged records and gives a probability for each of the
    8 known attack types. If the highest probability is below **{config['stage2_conf_threshold']:.4f}**, the record
    is labeled **Unknown attack**; otherwise it gets the most likely type. The cutoff is the 5th
-   percentile of the top probability on the validation known-attack records, so about 5 % of known
-   attacks in validation are sent to "Unknown" by design.
+   percentile of the top probability on the validation known-attack records, so {pct(val_unknown_share)} of known
+   attacks in validation fall below it and are sent to "Unknown" by design{" (not exactly 5 %, because many records share the same top probability)" if abs(val_unknown_share - 0.05) > 0.005 else ""}.
 
 Backdoor records were removed before the train/validation split and never used for training, fitting
 or tuning, so they act as an unseen (zero-day) attack in the test set. Both cutoffs were set on the
@@ -190,7 +204,8 @@ without code changes.{" The Keras model needs TensorFlow 2.22.0 / Keras 3.16.0, 
   {pct(w1['val_false_alarm_rate'])} of normal validation records (by design) and {pct(w1['test_false_alarm_rate'])} of normal test records.
 - Backdoor: {pct(summary['backdoor_detection_rate'])} detected, but only {pct(summary['backdoor_unknown_rate'])} labeled "Unknown attack".
   "Unknown attack" means low classifier confidence; it does not prove that an attack is new.
-- {pct(summary['known_attacks_unknown_rate'])} of known attacks are labeled "Unknown attack" (the price of the 5 % cutoff).
+- {pct(summary['known_attacks_unknown_rate'])} of known test attacks are labeled "Unknown attack" ({pct(val_unknown_share)} on validation),
+  the price of the Stage 2 cutoff.
 - The Autoencoder and MLP were trained on a local CPU rather than in Colab; the MLP used class weights,
   and the Autoencoder received follow-up tuning after its first test scores were published (selection
   stayed on validation; see `report/member4_handoff.md`).
