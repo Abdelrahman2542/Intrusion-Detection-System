@@ -25,10 +25,10 @@ def run(upload):
     return at
 
 
-# 1) No upload: the app starts and shows the stand-in banner
+# 1) No upload: the app starts with the final models, so no stand-in banner
 at = run(None)
-assert "Stand-in models loaded" in at.info[0].value
-print("1 no upload: OK, banner shown")
+assert not any("Stand-in" in msg.value for msg in at.info), at.info
+print("1 no upload: OK, no stand-in banner")
 
 # 2) Demo file: 200 records, metrics add up, prediction + true type are the first columns
 at = run(demo)
@@ -74,11 +74,6 @@ else:
     table = at.dataframe[0].value
     assert (table["stage"] == 2).all(), table
     assert set(table.model) == set(team_stage2.model), table
-at.checkbox[0].check().run()
-assert not at.exception, at.exception
-table = at.dataframe[0].value
-assert (table["stage"] == 2).all() and len(table) >= 1, table
-assert set(table.model) == set(all_results.loc[all_results.stage == 2, "model"]), table
 print("6 comparison tab, both stages: OK |", list(table["model"]))
 
 print("all 6 checks passed")

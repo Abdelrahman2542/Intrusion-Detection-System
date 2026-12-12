@@ -1,0 +1,12 @@
+metric,value
+test_rows,82332.0
+known_rows_accuracy,0.7684986972317704
+known_rows_macro_f1,0.4895805761315743
+stage1_detection_rate,0.8369363804817789
+stage1_false_alarm_rate,0.09372972972972973
+known_attack_rows,44749.0
+known_attacks_unknown,1013.0
+known_attacks_unknown_rate,0.022637377371561376
+backdoor_rows,583.0
+backdoor_detection_rate,0.9571183533447685
+backdoor_unknown_rate,0.1783876500857633

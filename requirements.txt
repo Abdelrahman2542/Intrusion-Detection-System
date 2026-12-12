@@ -7,3 +7,7 @@ joblib==1.6.0
 matplotlib==3.10.0
 streamlit==1.68.0
 seaborn==0.13.2
+# The selected Stage 1 model is a Keras autoencoder, so the app needs TensorFlow / Keras
+# (the versions it was trained with, see report/member4_handoff.md).
+tensorflow==2.22.0
+keras==3.16.0

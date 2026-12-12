@@ -93,12 +93,7 @@ with tab_compare:
         st.warning("No model results yet. Add the team's measured results CSVs to results/.")
     else:
         table = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
-        show_standins = st.checkbox("Include historical stand-in results", value=False)
-        if show_standins:
-            st.caption("Stand-in rows describe earlier prototype runs and may use different models "
-                       "from the currently loaded configuration.")
-        else:
-            table = table[~table["model"].str.contains("(stand-in)", regex=False, na=False)]
+        table = table[~table["model"].str.contains("(stand-in)", regex=False, na=False)]   # never show stand-in rows
 
         # Stage 1 (normal vs attack) and Stage 2 (attack type) are different tasks, so compare within one stage
         stage = st.radio("Stage", [1, 2], horizontal=True,
