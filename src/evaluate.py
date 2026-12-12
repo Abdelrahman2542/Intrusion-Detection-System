@@ -2,7 +2,7 @@ from pathlib import Path
 import argparse
 
 # Step 4: end-to-end evaluation of the two-stage system on the TEST set.
-# The cutoffs were fixed on validation data in train_standin.py; here we only measure.
+# The cutoffs were fixed on validation data in src/integrate.py; here we only measure.
 # Run from the project root:  .venv\Scripts\python.exe src\evaluate.py
 import matplotlib
 matplotlib.use("Agg")   # Save figures without requiring a desktop GUI.
@@ -38,7 +38,7 @@ cm = pd.crosstab(pd.Series(true, name="true"), pd.Series(pred, name="predicted")
 cm = cm.reindex(index=rows, columns=cols, fill_value=0)
 cm.to_csv(args.output_dir / "confusion_matrix.csv")
 print("End-to-end confusion matrix")
-print(cm, "\n")
+print(cm.to_string(), "\n")   # to_string: print every column
 
 # PNG: number = count, colour = share of the true row (so small classes are visible too)
 share = cm.div(cm.sum(axis=1), axis=0)
@@ -63,6 +63,13 @@ plt.close()
 is_known = pd.Series(true).isin(["Normal"] + known).values
 print("Classification report, known classes")
 print(classification_report(true[is_known], pred[is_known], labels=["Normal"] + known, zero_division=0))
+report = classification_report(true[is_known], pred[is_known], labels=["Normal"] + known, zero_division=0,
+                               output_dict=True)
+pd.DataFrame(report).T.to_csv(args.output_dir / "classification_report.csv")
+summary = {"test_rows": len(test),
+           "known_rows_accuracy": accuracy_score(true[is_known], pred[is_known]),
+           "known_rows_macro_f1": f1_score(true[is_known], pred[is_known], labels=["Normal"] + known,
+                                           average="macro", zero_division=0)}
 
 # 3) Stage 1 on its own: Normal (0) vs Attack (1), Backdoor counted as attack
 s1_true = test["label"].values
@@ -71,7 +78,19 @@ print("Stage 1 alone, Normal vs Attack (attack = positive class)")
 print("accuracy :", round(accuracy_score(s1_true, s1_pred), 4))
 print("precision:", round(precision_score(s1_true, s1_pred), 4))
 print("recall   :", round(recall_score(s1_true, s1_pred), 4))
-print("f1       :", round(f1_score(s1_true, s1_pred), 4), "\n")
+print("f1       :", round(f1_score(s1_true, s1_pred), 4))
+summary["stage1_detection_rate"] = s1_pred[s1_true == 1].mean()     # % of attacks flagged (Backdoor included)
+summary["stage1_false_alarm_rate"] = s1_pred[s1_true == 0].mean()   # % of normal traffic flagged
+print("detection rate  :", round(100 * summary["stage1_detection_rate"], 1), "%")
+print("false alarm rate:", round(100 * summary["stage1_false_alarm_rate"], 1), "%\n")
+
+# 3b) Known attacks (the 8 trained types) that the system calls "Unknown attack"
+known_attack = pd.Series(true).isin(known).values
+summary["known_attack_rows"] = known_attack.sum()
+summary["known_attacks_unknown"] = (pred[known_attack] == "Unknown attack").sum()
+summary["known_attacks_unknown_rate"] = summary["known_attacks_unknown"] / summary["known_attack_rows"]
+print("known attacks labeled Unknown attack:", summary["known_attacks_unknown"], "of", summary["known_attack_rows"],
+      f"({100 * summary['known_attacks_unknown_rate']:.1f} %)\n")
 
 # 4) Backdoor = the unseen ("zero-day") attack
 bd_pred = pd.Series(pred[true == "Backdoor"])
@@ -80,3 +99,9 @@ print("detection rate (flagged by Stage 1):", round(100 * (bd_pred != "Normal").
 print("Unknown rate (labeled Unknown attack):", round(100 * (bd_pred == "Unknown attack").mean(), 1), "%")
 print("what the Backdoor rows were labeled as:")
 print(bd_pred.value_counts())
+summary["backdoor_rows"] = len(bd_pred)
+summary["backdoor_detection_rate"] = (bd_pred != "Normal").mean()
+summary["backdoor_unknown_rate"] = (bd_pred == "Unknown attack").mean()
+
+# 5) Save the key numbers (the report reads them from here)
+pd.Series(summary, name="value").rename_axis("metric").to_csv(args.output_dir / "summary.csv")
