@@ -1,9 +1,8 @@
 {
-  "standin": true,
-  "stage1_type": "kmeans",
-  "stage1_threshold": 1.1531702038903258,
+  "stage1_type": "autoencoder",
+  "stage1_threshold": 1.3870355562324811e-05,
   "stage2_type": "sklearn",
-  "stage2_conf_threshold": 0.4298755326982074,
+  "stage2_conf_threshold": 0.4030390738060782,
   "class_names": [
     "Analysis",
     "DoS",
