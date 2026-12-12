@@ -123,6 +123,6 @@ without code changes. The Keras model needs TensorFlow 2.22.0 / Keras 3.16.0, pi
   "Unknown attack" means low classifier confidence; it does not prove that an attack is new.
 - 2.3 % of known test attacks are labeled "Unknown attack" (3.7 % on validation),
   the price of the Stage 2 cutoff.
-- The Autoencoder and MLP were trained on a local CPU rather than in Colab; the MLP used class weights,
+- The Autoencoder, MLP and SVM were trained on a local CPU rather than in Colab; the MLP used class weights,
   and the Autoencoder received follow-up tuning after its first test scores were published (selection
   stayed on validation; see `report/member4_handoff.md`).
