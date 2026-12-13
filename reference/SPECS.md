@@ -1,6 +1,6 @@
 # SPECS — ML IDS Project
 
-**Note for AI assistants:** follow these specs exactly. Do not change file names, the data split, the preprocessing, the score formulas or the results CSV format. Write simple lab-style code (plain pandas + scikit-learn / Keras, fit/predict, confusion_matrix, classification_report, short comments); the student must be able to explain every line. If something here seems wrong or impossible, tell the student to ask Mohamed before changing it.
+Follow these specs exactly. Do not change file names, the data split, the preprocessing, the score formulas or the results CSV format. Write simple lab-style code (plain pandas + scikit-learn / Keras, fit/predict, confusion_matrix, classification_report, short comments); you must be able to explain every line. If something here seems wrong or impossible, ask Mohamed before changing it.
 
 The TA rule: everything in the proposal must be implemented. The checklist at the end lists every promise and its owner.
 
@@ -71,7 +71,7 @@ tr, val = train_test_split(train, test_size=0.15, stratify=train['attack_cat'], 
 **S10. Drive folder**
 - `data/`, `models/`, `results/`, `notebooks/`, `figures/`, `report/`, `reference/`
 - All paths in this file (`data/...`, `models/...`, `results/...`) are inside BASE.
-- `reference/` has this file plus Mohamed's app code (pipeline.py, train_standin.py, diag_log1p.py, CLAUDE.md). If anything there disagrees with this file, this file wins.
+- `reference/` has this file plus Mohamed's app code (pipeline.py, train_standin.py, diag_log1p.py). If anything there disagrees with this file, this file wins.
 
 ---
 

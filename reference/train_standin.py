@@ -37,7 +37,7 @@ print("features after preprocessing:", X_tr.shape[1])
 # 5) Stage 1: K-means on NORMAL traffic only
 normal_train = X_tr[tr["label"].values == 0]
 start = time.time()
-kmeans = KMeans(n_clusters=5, n_init=10, random_state=42)   # ponytail: k fixed at 5, elbow plot is the teammates' job
+kmeans = KMeans(n_clusters=5, n_init=10, random_state=42)   # k fixed at 5; the elbow plot is the teammates' job
 kmeans.fit(normal_train)
 s1_train_time = time.time() - start
 
