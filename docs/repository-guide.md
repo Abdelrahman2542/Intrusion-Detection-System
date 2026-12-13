@@ -23,7 +23,7 @@ Follow the shared split in [SPECS.md](../reference/SPECS.md), load Karim's prepr
 
 Active model aliases are required by `src/pipeline.py`; duplication is intentional. Preserve named handoff models. The loader checks feature widths and sklearn class order to catch incompatible handoffs.
 
-`reference/` code files are original snapshots. Run maintained versions in `src/`. `reference/CLAUDE.md` is historical development context, not the setup guide. Preserve `reference/SPECS.md`; the updated plan supersedes old dates. The root README records the expanded scope: member 4 also implements SVM, as assigned in the shared specification.
+`reference/` code files are original snapshots. Run maintained versions in `src/`. Preserve `reference/SPECS.md`; the updated plan supersedes old dates. The root README records the expanded scope: member 4 also implements SVM, as assigned in the shared specification.
 
 ## Handing off completed work
 

@@ -1,7 +1,5 @@
 .venv/
-.claude/
 __pycache__/
-/CLAUDE.md
 models/preprocessor_old.joblib
 .ipynb_checkpoints/
 .pytest_cache/

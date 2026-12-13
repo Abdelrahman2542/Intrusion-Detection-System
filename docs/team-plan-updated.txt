@@ -3,7 +3,7 @@ Two-Stage Hybrid Network Intrusion Detection: UPDATED PLAN (lock-in starts Mon 7
 Final date: Sunday, 13 December 2026
 Drive folder (anyone with the link can edit, keep it inside the group): https://drive.google.com/drive/folders/13KO6FwQfFPEynBBhcTlv64C5m753ptEG?usp=sharing
 
-Before you start: give your AI this message AND SPECS.md (in the Drive reference folder). Your work must match SPECS.md, or the app breaks. Deadlines: this message replaces the old dates in SPECS.md.
+Before you start: read this message AND SPECS.md (in the Drive reference folder). Your work must match SPECS.md, or the app breaks. Deadlines: this message replaces the old dates in SPECS.md.
 
 ⸻
 
@@ -126,7 +126,7 @@ Timeline
 
 General Team Rules
 
-* Give your AI this message + SPECS.md, and don't let it change anything in SPECS.md.
+* Follow this message + SPECS.md, and don't change anything in SPECS.md.
 * Use only the shared split and Karim's preprocessor. Never your own.
 * Never fit anything on validation or test data.
 * Only upload the files your own section lists. Want to do something outside your part? Ask in the group first.
